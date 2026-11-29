@@ -9,17 +9,15 @@ on:
 jobs:
   ai:
     runs-on: ubuntu-latest
+    container: python:3.9-slim
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.9"
       - name: 파이썬 문법 검사
         if: hashFiles('ai/**/*.py') != ''
         run: python -m compileall -q ai
       - name: 의존성 설치
         if: hashFiles('ai/tests/test_*.py') != ''
-        run: pip install -r ai/requirements.txt pytest httpx
+        run: pip install --no-cache-dir -r ai/requirements.txt pytest httpx
       - name: 테스트
         if: hashFiles('ai/tests/test_*.py') != ''
         run: pytest ai/tests -q
