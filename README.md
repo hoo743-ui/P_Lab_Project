@@ -7,7 +7,7 @@
 ```
 사용자 → React → Spring Boot ──(내부 HTTP)──→ FastAPI
                      │                           │
-                   MySQL                     모델 번들
+                    DB                       모델 번들
 ```
 
 | 구분 | 기술 | 역할 |
@@ -15,7 +15,7 @@
 | 프론트엔드 | React | 화면 |
 | 업무·인증 서버 | Spring Boot + Spring Security | 로그인, 권한, 업로드, 결과 저장·조회 |
 | AI 서버 | FastAPI + PyTorch | CSV 검증, 이상 분석 |
-| 업무 데이터 | MySQL | 사용자, 설비, 분석 결과 |
+| 업무 데이터 | 관계형 DB (아래 버전 절 참조) | 사용자, 설비, 분석 결과 |
 | 파일 저장 | S3 | 업로드 파일, 모델 번들 |
 | 학습 | 학과 GPU 서버 | 모델 학습, 번들 생성 |
 | 배포 | AWS EC2 + Docker Compose | 서비스 운영 |
@@ -31,19 +31,57 @@
 | `front/` | React 프론트엔드 | 프론트엔드 |
 | `backend/` | Spring Boot 서버 | 백엔드 |
 | `ai/` | FastAPI 서버, 학습·전처리 코드 | AI |
+| `.github/workflows/` | CI 설정 | 공통 |
 
 ## 버전
 
-| 영역 | 항목 | 버전 | 근거 |
-|---|---|---|---|
-| AI | Python | 3.9 | 학과 서버 실측 |
-| AI | PyTorch | 2.1.2 (서빙은 CPU 빌드) | 학과 서버 실측 |
-| AI | NumPy | 1.26.2 | 학과 서버 실측 |
-| AI | FastAPI, pandas | 확인 후 고정 | 미확정 |
-| DB | MySQL | 8.4 | 로컬 compose |
-| 캐시 | Redis | 7.4 | 로컬 compose |
-| 백엔드 | Java, Spring Boot, Gradle | 확인 후 기재 | 미확정 |
-| 프론트엔드 | Node, React | 확인 후 기재 | 미확정 |
+### AI
+
+| 항목 | 버전 | 근거 |
+|---|---|---|
+| Python | 3.9 | 학과 서버 실측. 공식 지원 종료 버전이나 서버 환경에 맞춤 |
+| PyTorch | 2.1.2 (서빙은 CPU 빌드) | 학과 서버 실측 |
+| NumPy | 1.26.2 | 학과 서버 실측 |
+| FastAPI, pandas | 확인 후 고정 | 미확정 |
+
+### 백엔드
+
+| 항목 | 버전 |
+|---|---|
+| Java | 21 LTS |
+| Spring Boot | 3.5.x |
+| Spring Security | 6.5.x |
+| Spring Data JPA | 3.5.x |
+| Hibernate | 6.6.x |
+| Gradle | 8.14.3 |
+| Embedded Tomcat | 10.1.x |
+| AWS SDK for Java | 2.x |
+
+Spring Security, JPA, Hibernate 등 세부 라이브러리 버전은 Spring Boot의 의존성 관리 기준을 따른다.
+
+### 데이터베이스 (미확정)
+
+| 출처 | 내용 |
+|---|---|
+| 프로젝트 공통 정책 | MySQL |
+| 로컬 compose | MySQL 8.4, Redis 7.4 |
+| 백엔드 버전 목록 | PostgreSQL JDBC 42.7.x, Supabase |
+
+두 안이 문서마다 다르다. 확정되면 이 절을 하나로 정리한다.
+
+### 프론트엔드
+
+| 항목 | 버전 |
+|---|---|
+| Node, React | 확인 후 기재 |
+
+### 인프라
+
+| 항목 | 버전 |
+|---|---|
+| 서버 OS | Ubuntu 24.04 LTS |
+| Docker Compose | V2 |
+| Docker Engine | EC2 구축 시 확정 |
 
 확인되지 않은 버전은 임의로 확정하지 않는다.
 
@@ -52,12 +90,12 @@
 | 서비스 | 포트 | 공개 범위 |
 |---|---|---|
 | FastAPI | 8000 | 같은 PC 안에서만 (`127.0.0.1`) |
-| MySQL | 3306 | 같은 PC 안에서만 |
+| DB | 3306 (MySQL 기준) | 같은 PC 안에서만 |
 | Redis | 6379 | 같은 PC 안에서만 |
 | Spring Boot | 확인 후 기재 | |
 | React 개발 서버 | 확인 후 기재 | |
 
-배포 환경에서 FastAPI, MySQL, Redis 포트는 외부에 열지 않는다.
+배포 환경에서 FastAPI, DB, Redis 포트는 외부에 열지 않는다.
 
 ## 환경변수
 
@@ -65,7 +103,7 @@
 
 | 이름 | 사용처 | 설명 |
 |---|---|---|
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | MySQL, Spring Boot | DB 접속 |
+| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | DB, Spring Boot | DB 접속 (DB 확정 시 이름 변경 가능) |
 | `AI_SERVER_URL` | Spring Boot | FastAPI 주소 |
 | `AI_SOURCE_DIR` | compose | FastAPI 코드 경로 |
 | `AI_BUNDLE_DIR` | compose | 모델 번들 폴더 경로 |
@@ -78,13 +116,25 @@
 |---|---|
 | 공개 API 기본 경로 | `/api` |
 | 내부 API 기본 경로 | `/internal` |
+| 일반 요청 | `Content-Type: application/json` |
 | 성공 응답 | `{ "data": ... }` |
 | 오류 응답 | `{ "error": ... }` |
 | JSON 필드명 | `snake_case` |
+| 날짜 | `YYYY-MM-DD` |
 | 날짜·시각 | ISO 8601 UTC |
 | 역할 | `USER`, `ADMIN` |
+| 인증 | Spring Security 서버 세션 (제안) |
 
-## 브랜치
+### AI 내부 API
+
+| Method | URL | 설명 |
+|---|---|---|
+| GET | `/internal/health` | 서버 동작과 모델 번들 적재 여부 |
+| GET | `/internal/version` | 모델 버전, 임계값, 필수 컬럼 |
+| POST | `/internal/validate` | CSV 형식 검증 (제안) |
+| POST | `/internal/predict` | 설비 1대의 하루치 CSV 분석 |
+
+## 브랜치와 작업 흐름
 
 | 브랜치 | 용도 |
 |---|---|
@@ -92,7 +142,28 @@
 | `develop` | 개발 통합 |
 | 작업 브랜치 | `develop`에서 분기해 PR로 병합 |
 
+1. `develop`에서 작업 브랜치를 만든다.
+2. 작업하고 푸시한다.
+3. `develop`으로 PR을 연다.
+4. CI가 통과하고 팀원이 승인하면 병합한다.
+5. 발표·배포 시점에 `develop`에서 `main`으로 PR을 연다.
+
+## CI
+
+PR과 푸시마다 GitHub Actions가 아래를 자동으로 검사한다.
+
+| 작업 | 내용 |
+|---|---|
+| `ai` | Python 3.9 환경에서 문법 검사, 테스트 |
+| `backend` | Gradle 빌드와 테스트 |
+| `front` | npm 설치와 빌드 |
+| `secrets-check` | 올리면 안 되는 파일이 포함됐는지 검사 |
+
+해당 폴더에 코드가 없으면 그 작업은 건너뛴다.
+
 ## 저장소에 올리지 않는 것
+
+이 저장소는 공개 저장소다.
 
 - 비밀값: `.env`, 비밀번호, 키 파일(`.pem`), 토큰
 - 접속 정보: 서버 주소, 계정 이름, 클라우드 계정 번호, 버킷 이름
