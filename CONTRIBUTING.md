@@ -1,4 +1,3 @@
-cat > CONTRIBUTING.md <<'CONTRIB_EOF'
 # 협업 가이드
 
 전체 구조와 버전은 [README](README.md)를 본다. 이 문서는 "어떻게 작업해서 올리는가"만 다룬다.
