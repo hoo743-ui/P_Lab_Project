@@ -16,7 +16,7 @@
 ```
 사용자 → Nginx(React) → Spring Boot ──(내부 HTTP)──→ FastAPI
                              │                          │
-                       MySQL · Redis                모델 번들
+                    RDS(MySQL) · Redis              모델 번들
 ```
 
 | 구분 | 기술 | 역할 |
@@ -24,7 +24,7 @@
 | 프론트엔드 | React (Nginx로 제공) | 화면 |
 | 업무·인증 서버 | Spring Boot + Spring Security | 로그인, 권한, 업로드, 결과 저장·조회 |
 | AI 서버 | FastAPI + PyTorch | CSV 검증, 이상 분석 |
-| 업무 데이터 | MySQL, Redis | 사용자, 설비, 분석 결과 |
+| 업무 데이터 | AWS RDS(MySQL), Redis | 사용자, 설비, 분석 결과 |
 | 파일 저장 | S3 | 업로드 파일, 모델 번들 |
 | 학습 | 학과 GPU 서버 | 모델 학습, 번들 생성 |
 | 배포 | AWS EC2 + Docker Compose | 서비스 운영 |
@@ -73,7 +73,7 @@ Spring Security, JPA, Hibernate 등 세부 라이브러리 버전은 Spring Boot
 
 | 항목 | 버전 |
 |---|---|
-| MySQL | 8.4 |
+| MySQL | 배포: AWS RDS (버전은 콘솔 확인 후 기재) · 로컬: 8.4 |
 | Redis | 7.4 |
 
 ### 프론트엔드
@@ -108,7 +108,9 @@ docker compose --profile ai up -d     # + FastAPI
 | Spring Boot | 확인 후 기재 | |
 | React 개발 서버 | 확인 후 기재 | |
 
-배포 환경에서 FastAPI, MySQL, Redis 포트는 외부에 열지 않는다.
+로컬에서는 MySQL 컨테이너를 쓰고, 배포 서버만 RDS를 쓴다.
+
+배포 환경에서 FastAPI, Redis 포트는 외부에 열지 않는다. RDS는 EC2에서만 접속할 수 있다.
 
 ## 환경변수
 
@@ -116,7 +118,9 @@ docker compose --profile ai up -d     # + FastAPI
 
 | 이름 | 사용처 | 설명 |
 |---|---|---|
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | MySQL, Spring Boot | DB 접속 |
+| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | MySQL, Spring Boot | DB 접속 |
+| `MYSQL_ROOT_PASSWORD` | 로컬 compose | 로컬 MySQL 컨테이너의 관리자 암호 |
+| `DB_HOST`, `DB_PORT` | 배포 서버 | RDS 주소와 포트 |
 | `AI_SERVER_URL` | Spring Boot | FastAPI 주소 |
 | `AI_SOURCE_DIR` | 로컬 compose | FastAPI 코드 경로 |
 | `AI_BUNDLE_DIR` | compose | 모델 번들 폴더 경로 |
@@ -143,56 +147,4 @@ docker compose --profile ai up -d     # + FastAPI
 
 | Method | URL | 설명 |
 |---|---|---|
-| GET | `/internal/health` | 서버 동작과 모델 번들 적재 여부 |
-| GET | `/internal/version` | 모델 버전, 임계값, 필수 컬럼 |
-| POST | `/internal/validate` | CSV 형식 검증 (제안) |
-| POST | `/internal/predict` | 설비 1대의 하루치 CSV 분석 |
-
-## 브랜치와 작업 흐름
-
-| 브랜치 | 용도 |
-|---|---|
-| `main` | 발표·배포 기준 |
-| `develop` | 개발 통합 |
-| 작업 브랜치 | `develop`에서 분기해 PR로 병합 |
-
-1. `develop`에서 작업 브랜치를 만든다. (`feat/...`, `fix/...`, `chore/...`)
-2. 작업하고 푸시한다.
-3. `develop`으로 PR을 연다.
-4. CI가 통과하고 팀원이 승인하면 Squash merge로 병합한다.
-5. 발표·배포 시점에 `develop`에서 `main`으로 PR을 열고 Merge commit으로 병합한다.
-
-`main`, `develop`에는 직접 푸시하지 않는다.
-
-## CI/CD
-
-PR과 푸시마다 GitHub Actions가 아래를 자동으로 검사한다.
-
-| 작업 | 내용 |
-|---|---|
-| `ai` | Python 3.9 환경에서 문법 검사, 테스트 |
-| `backend` | Gradle 빌드와 테스트 |
-| `front` | npm 설치와 빌드 |
-| `secrets-check` | 올리면 안 되는 파일이 포함됐는지 검사 |
-| `publish` | `main` 병합 시 Docker 이미지를 빌드해 GHCR에 올림 |
-
-해당 폴더에 코드가 없으면 그 작업은 건너뛴다.
-
-배포는 EC2에서 `deploy/deploy.sh`를 실행한다. 모델 번들을 S3에서 받고, GHCR에서 이미지를 받아 컨테이너를 다시 띄운다.
-
-| 이미지 | 내용 |
-|---|---|
-| `ghcr.io/hoo743-ui/p_lab_project-front` | Nginx + React 빌드 결과 |
-| `ghcr.io/hoo743-ui/p_lab_project-backend` | Spring Boot |
-| `ghcr.io/hoo743-ui/p_lab_project-ai` | FastAPI |
-
-## 저장소에 올리지 않는 것
-
-이 저장소는 공개 저장소다.
-
-- 비밀값: `.env`, 비밀번호, 키 파일(`.pem`), 토큰
-- 접속 정보: 서버 주소, 계정 이름, 클라우드 계정 번호, 버킷 이름
-- 데이터: 원본 CSV, 가공 데이터(`.npy`)
-- 모델: 가중치(`.pt`), 번들(`.tar.gz`)
-
-실수로 올렸다면 파일을 지우는 것만으로는 부족하다. 커밋 기록에 남으므로 해당 비밀값을 즉시 바꾼다.
+| GET |
