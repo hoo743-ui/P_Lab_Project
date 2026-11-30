@@ -5,7 +5,10 @@
 # 데이터 / 모델
 /data/
 /ai/data/
-bundles/
+data/
+processed*/
+bundles*/
+reports/
 *.csv
 !**/sample*.csv
 *.npy
