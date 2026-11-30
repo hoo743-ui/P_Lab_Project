@@ -1,10 +1,16 @@
+# 이미지에는 app/ 과 requirements.txt 만 들어간다
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 tests/
+training/
 notebooks/
+README.md
 data/
-bundles/
+processed*/
+bundles*/
+reports/
+*.csv
 *.npy
 *.pt
 *.pth
