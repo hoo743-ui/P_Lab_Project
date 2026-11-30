@@ -1,5 +1,14 @@
 # P_Lab_Project
 
+> [!IMPORTANT]
+> **작업 전에 꼭 읽어주세요 → [협업 가이드 (CONTRIBUTING.md)](CONTRIBUTING.md)**
+>
+> 1. `main`, `develop`에는 직접 push할 수 없습니다. 모든 변경은 PR로 올립니다.
+> 2. `develop`에서 작업 브랜치를 만듭니다. (`feat/기능명`, `fix/버그명`)
+> 3. PR의 base는 `develop`으로 바꿉니다. 기본값이 `main`으로 잡힙니다.
+> 4. CI 4개(`ai`, `backend`, `front`, `secrets-check`)가 통과해야 병합됩니다.
+> 5. `.env`, 키 파일, 암호, 데이터, 모델 파일은 올리지 않습니다. 이 저장소는 공개 저장소입니다.
+
 설비 센서 데이터(CSV)를 올리면 AI가 하루 단위로 이상 여부, 이상 구간, 원인 센서를 알려주는 웹 서비스.
 
 ## 구성
