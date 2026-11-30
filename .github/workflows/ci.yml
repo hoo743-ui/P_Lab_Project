@@ -57,3 +57,58 @@ jobs:
         run: |
           bad=$(git ls-files | grep -E '(^|/)\.env$|\.pem$|\.pt$|\.pth$|\.npy$|\.tar\.gz$' || true)
           if [ -n "$bad" ]; then echo "커밋 금지 파일:"; echo "$bad"; exit 1; fi
+
+  # ── 이미지 빌드 → GHCR push (main에 병합될 때만) ──
+  publish:
+    name: publish (${{ matrix.name }})
+    needs: [ai, backend, front, secrets-check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: backend, marker: gradlew }
+          - { name: ai, marker: requirements.txt }
+          - { name: front, marker: package.json }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 빌드 대상 확인
+        id: check
+        run: |
+          if [ -f "${{ matrix.name }}/Dockerfile" ] && [ -f "${{ matrix.name }}/${{ matrix.marker }}" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "${{ matrix.name }}: Dockerfile 또는 ${{ matrix.marker }} 없음 → 건너뜀"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.check.outputs.run == 'true'
+      - uses: docker/login-action@v3
+        if: steps.check.outputs.run == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 태그 계산
+        id: meta
+        if: steps.check.outputs.run == 'true'
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+      - name: 빌드와 push
+        if: steps.check.outputs.run == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.name }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
