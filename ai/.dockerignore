@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+tests/
+notebooks/
+data/
+bundles/
+*.npy
+*.pt
+*.pth
+*.tar.gz

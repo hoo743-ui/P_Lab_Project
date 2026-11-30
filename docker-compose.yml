@@ -1,0 +1,37 @@
+# 로컬 개발용. 루트에 .env 필요 (.env.example 복사)
+#   docker compose up -d                 → MySQL + Redis
+#   docker compose --profile ai up -d    → + FastAPI
+# 모든 포트는 내 PC 안(127.0.0.1)에서만 열린다.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7.4
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  ai:
+    profiles: ["ai"]
+    build: ${AI_SOURCE_DIR:-./ai}
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      BUNDLE_DIR: /bundles
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ${AI_SOURCE_DIR:-./ai}:/app
+      - ${AI_BUNDLE_DIR:-./bundles}:/bundles
+
+volumes:
+  mysql-data:

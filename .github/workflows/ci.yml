@@ -1,0 +1,114 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+jobs:
+  ai:
+    runs-on: ubuntu-latest
+    container: python:3.9-slim
+    steps:
+      - uses: actions/checkout@v4
+      - name: 파이썬 문법 검사
+        if: hashFiles('ai/**/*.py') != ''
+        run: python -m compileall -q ai
+      - name: 의존성 설치
+        if: hashFiles('ai/tests/test_*.py') != ''
+        run: pip install --no-cache-dir -r ai/requirements.txt pytest httpx
+      - name: 테스트
+        if: hashFiles('ai/tests/test_*.py') != ''
+        run: pytest ai/tests -q
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        if: hashFiles('backend/gradlew') != ''
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: 빌드와 테스트
+        if: hashFiles('backend/gradlew') != ''
+        working-directory: backend
+        run: chmod +x gradlew && ./gradlew build
+
+  front:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: hashFiles('front/package.json') != ''
+        with:
+          node-version: "20"
+      - name: 설치와 빌드
+        if: hashFiles('front/package.json') != ''
+        working-directory: front
+        run: npm ci && npm run build
+
+  secrets-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 올리면 안 되는 파일 검사
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env$|\.pem$|\.pt$|\.pth$|\.npy$|\.tar\.gz$' || true)
+          if [ -n "$bad" ]; then echo "커밋 금지 파일:"; echo "$bad"; exit 1; fi
+
+  # ── 이미지 빌드 → GHCR push (main에 병합될 때만) ──
+  publish:
+    name: publish (${{ matrix.name }})
+    needs: [ai, backend, front, secrets-check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: backend, marker: gradlew }
+          - { name: ai, marker: requirements.txt }
+          - { name: front, marker: package.json }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 빌드 대상 확인
+        id: check
+        run: |
+          if [ -f "${{ matrix.name }}/Dockerfile" ] && [ -f "${{ matrix.name }}/${{ matrix.marker }}" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "${{ matrix.name }}: Dockerfile 또는 ${{ matrix.marker }} 없음 → 건너뜀"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.check.outputs.run == 'true'
+      - uses: docker/login-action@v3
+        if: steps.check.outputs.run == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 태그 계산
+        id: meta
+        if: steps.check.outputs.run == 'true'
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+      - name: 빌드와 push
+        if: steps.check.outputs.run == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.name }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

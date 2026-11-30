@@ -1,0 +1,76 @@
+# EC2(Ubuntu 24.04)용. 같은 폴더의 .env 사용 (.env.example 참고). 실행은 ./deploy.sh
+# 밖으로 여는 포트는 nginx 80 하나.
+#   edge : nginx ↔ backend          (외부 통신 가능)
+#   ai   : backend ↔ ai             (internal, 외부 통신 불가)
+#   data : backend ↔ mysql, redis   (internal, 외부 통신 불가)
+services:
+  nginx:
+    image: ghcr.io/hoo743-ui/p_lab_project-front:${IMAGE_TAG:-latest}
+    ports:
+      - "80:80"
+    networks: [edge]
+    depends_on: [backend]
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/hoo743-ui/p_lab_project-backend:${IMAGE_TAG:-latest}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      AI_SERVER_URL: http://ai:8000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    networks: [edge, ai, data]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      ai:
+        condition: service_started
+    restart: unless-stopped
+
+  ai:
+    image: ghcr.io/hoo743-ui/p_lab_project-ai:${IMAGE_TAG:-latest}
+    environment:
+      BUNDLE_DIR: /bundles
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+    volumes:
+      - ${AI_BUNDLE_DIR:-./bundles}:/bundles:ro
+    networks: [ai]
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    command: --innodb-buffer-pool-size=256M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4
+    networks: [data]
+    restart: unless-stopped
+
+networks:
+  edge:
+  ai:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  mysql-data:
