@@ -16,6 +16,8 @@ cp .env.example .env        # 값은 팀에서 따로 전달받아 채운다
 docker compose up -d        # MySQL, Redis 실행
 ```
 
+백엔드 실행은 [backend/README.md](backend/README.md)를 본다.
+
 ## 작업 흐름
 
 `main`과 `develop`에는 직접 push할 수 없다. 모든 변경은 PR로 들어간다.
@@ -29,10 +31,10 @@ git push -u origin feat/csv-upload        # 3. push
 ```
 
 4. GitHub에서 PR을 연다. **base는 `develop`** 으로 바꾼다. (기본값이 `main`으로 잡힌다)
-5. CI 4개(`ai`, `backend`, `front`, `secrets-check`)가 통과하면 병합한다.
-6. 병합된 브랜치는 지운다.
+5. CI 4개(`ai`, `backend`, `front`, `secrets-check`)가 통과하면 **Squash and merge**로 병합한다.
+6. 병합된 브랜치는 자동으로 지워진다. 로컬에서는 `git checkout develop && git pull` 후 새 브랜치를 딴다.
 
-`develop` → `main` 병합은 발표·배포 시점에만 하고, Merge commit 방식으로 한다.
+`develop` → `main` 병합은 배포할 때만 하고, **Merge commit** 방식으로 한다. 병합 후 CI의 `publish`가 끝나면 EC2에서 `deploy.sh`를 실행한다.
 
 ## 브랜치 이름
 
@@ -56,12 +58,15 @@ fix(front): 업로드 버튼 중복 클릭 방지
 docs(ai): 내부 API 응답 예시 추가
 ```
 
+Squash 병합이라 PR 제목이 최종 커밋 메시지가 된다. **PR 제목도 같은 형식으로 쓴다.**
+
 ## PR 규칙
 
 - PR 하나에는 한 가지 작업만 담는다.
 - 브랜치는 1~2일 안에 병합한다. 오래 둘수록 충돌이 커진다.
-- 공용 파일(`build.gradle`, `application.yml`, `SecurityConfig`, 공통 응답 클래스, `package.json`)만 고치는 변경은 기능 PR에 섞지 말고 따로 작게 올려 먼저 병합한다.
+- 공용 파일(`build.gradle`, `application.yml`, `global/` 아래, `package.json`, `docker-compose.yml`)만 고치는 변경은 기능 PR에 섞지 말고 따로 작게 올려 먼저 병합한다.
 - API 요청·응답 형식을 바꾸면 PR 본문에 변경 전과 후를 적고 상대 파트에 알린다.
+- CI가 빨간불이면 해당 job 로그에서 `error:` 줄을 찾아 고친 뒤 같은 브랜치에 다시 push한다. PR을 새로 만들 필요 없다.
 
 ## develop 최신 내용 반영과 충돌
 
@@ -76,12 +81,52 @@ git merge origin/develop
 - 충돌이 나면 파일 안의 `<<<<<<<`, `=======`, `>>>>>>>` 표시 구간을 정리하고 `git add -A && git commit` 후 push한다.
 - 상대가 고친 부분이면 혼자 한쪽을 골라 덮지 말고 그 사람과 같이 본다.
 
-## 백엔드 2인 작업
+## 백엔드 규칙
 
-- 한 명이 Gradle 뼈대와 공용 파일을 먼저 올린 뒤에 각자 브랜치를 딴다.
-- 패키지를 기능 단위(`auth/`, `user/`, `upload/`, `analysis/` 등)로 나누고 담당을 정한다. 계층(`controller/`, `service/`)으로 나누면 같은 폴더를 계속 같이 건드리게 된다.
-- 테이블 구조는 먼저 합의하고, 엔티티는 그 테이블 담당자만 수정한다.
+### 담당 패키지
+
+| 담당 | 패키지 (`com.plab.backend.` 아래) |
+|---|---|
+| 백엔드 A | `user`(로그인 포함), `equipment`, `judgment`, `inspection` |
+| 백엔드 B | `upload`, `analysis`, `dashboard` |
+| 공용 | `global` (설정, 보안, 예외, 응답 형식, AI 호출) |
+
+- 자기 패키지 안에서는 자유롭게 작업한다.
+- `global/`, `application.yml`, `build.gradle`, `db/schema.sql`은 공용 파일이다. 고칠 때는 그 변경만 담은 작은 PR로 올리고 다른 백엔드에게 먼저 말한다.
+- 엔티티는 그 테이블을 책임지는 패키지에 둔다. 다른 패키지의 데이터가 필요하면 상대 패키지의 Service를 호출한다. 남의 Repository를 직접 쓰지 않는다.
 - 로컬 DB는 각자 PC에서 `docker compose up -d`로 띄운다.
+
+### 패키지 안 구조
+
+```text
+user/
+├── UserController.java
+├── UserService.java
+├── UserRepository.java
+├── User.java            # 엔티티
+└── dto/                 # 요청·응답 record
+```
+
+### 코드 규칙
+
+- 성공 응답: `ApiResponse.of(data)` → `{ "data": ... }`
+- 오류: `throw new BusinessException(ErrorCode.NOT_FOUND)` → `{ "error": { "code", "message" } }`. 필요한 코드가 없으면 `ErrorCode`에 추가한다 (작은 PR로).
+- JSON 필드는 snake_case로 자동 변환된다. 자바 코드는 camelCase로 쓴다.
+- DTO는 `record`로 만든다. 엔티티를 응답으로 그대로 내보내지 않는다.
+- AI 호출은 `AiClient.predict(csvBytes)`만 쓴다.
+- 쓰기 요청(POST, PUT, PATCH, DELETE)에는 CSRF 토큰이 필요하다. 프론트는 `GET /api/auth/csrf`를 먼저 호출한다.
+- 로그인 API는 인증 성공 후 `securityContextRepository.saveContext(...)`로 세션에 저장한다.
+
+### DB 변경
+
+- `ddl-auto`는 `validate`다. 엔티티가 테이블과 다르면 서버가 뜨지 않는다.
+- 테이블을 바꿀 때는 `db/schema.sql`과 엔티티를 같은 PR에서 고친다.
+- 운영 DB(RDS)는 직접 고치지 않는다. 바꿔야 하면 단톡에 먼저 공유한다.
+
+### 테스트
+
+- 테스트는 H2로 돈다. MySQL 없이 `./gradlew build`가 통과해야 한다.
+- 새 API에는 정상 1개, 오류 1개 이상의 테스트를 같이 올린다.
 
 ## 올리면 안 되는 것
 
@@ -91,70 +136,8 @@ git merge origin/develop
 - 접속 정보: 서버 주소, 계정 이름, 클라우드 계정 번호, 버킷 이름
 - 데이터: 원본 CSV, 가공 데이터(`.npy`)
 - 모델: 가중치(`.pt`, `.pth`), 번들(`.tar.gz`)
+- 빌드 결과: `backend/build/`, `backend/bin/`, `front/dist/`, `node_modules/`
 
 실수로 올렸으면 바로 팀에 알리고 해당 비밀값을 바꾼다. 파일을 지워도 커밋 기록에 남는다.
 
-## Docker 이미지 추가 (백엔드, 프론트)
-
-`main`에 병합되면 CI의 `publish`가 폴더별 이미지를 GHCR에 올린다. 폴더에 `Dockerfile`이 있어야 그 폴더의 이미지가 만들어진다. 아래 파일을 각 폴더에 추가한다.
-
-### `backend/Dockerfile`
-
-```dockerfile
-FROM eclipse-temurin:21-jdk AS build
-WORKDIR /app
-COPY . .
-RUN chmod +x gradlew && ./gradlew bootJar --no-daemon -x test
-
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-COPY --from=build /app/build/libs/*.jar app.jar
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
-```
-
-- `build.gradle`에 `jar { enabled = false }`를 넣어 jar가 하나만 만들어지게 한다.
-- 포트는 8080 기준이다. 다르게 쓰면 이 파일과 `front/nginx.conf`를 같이 고친다.
-- DB·Redis·AI 서버 주소는 환경변수(`SPRING_DATASOURCE_URL`, `SPRING_DATA_REDIS_HOST`, `AI_SERVER_URL`)로 받는다. 값은 `deploy/docker-compose.prod.yml` 참고.
-
-### `front/Dockerfile`
-
-```dockerfile
-FROM node:20-slim AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:stable-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
-```
-
-빌드 결과 폴더는 `dist`(Vite) 기준이다. 다르면 `COPY --from=build` 줄의 경로를 고친다.
-
-### `front/nginx.conf`
-
-```nginx
-server {
-    listen 80;
-    client_max_body_size 100m;
-
-    location /api/ {
-        proxy_pass http://backend:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_read_timeout 300s;
-    }
-
-    location / {
-        root /usr/share/nginx/html;
-        try_files $uri /index.html;
-    }
-}
-```
-
-프론트 코드에서 API 주소는 `/api/...` 같은 상대 경로로 호출한다. 서버 주소를 코드에 적지 않는다.
+커밋하기 전에 `git status`로 올라갈 파일을 한 번 확인한다.
