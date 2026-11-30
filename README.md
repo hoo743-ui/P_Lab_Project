@@ -78,8 +78,8 @@ Spring Security, JPA, Hibernate 등 세부 라이브러리 버전은 Spring Boot
 | 항목 | 버전 |
 |---|---|
 | 서버 OS | Ubuntu 24.04 LTS |
-| Docker Compose | V2 |
-| Docker Engine | EC2 구축 시 확정 |
+| Docker Compose | 2.40.3 |
+| Docker Engine | 29.1.3 |
 
 확인되지 않은 버전은 임의로 확정하지 않는다.
 
