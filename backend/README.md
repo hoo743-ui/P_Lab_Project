@@ -1,6 +1,6 @@
 # backend
 
-Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회를 맡는다.
+Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회, AI 서버 호출을 맡는다.
 
 | 항목 | 값 |
 |---|---|
@@ -10,17 +10,44 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회�
 | 포트 | 8080 |
 | 기본 패키지 | `com.plab.backend` |
 
-## 실행
+## 로컬 실행
 
-1. 레포 루트에서 `docker compose up -d` 로 MySQL, Redis를 띄운다.
-2. 루트 `.env` 의 값을 실행 환경변수로 넣는다. (IntelliJ: Run 설정의 Environment variables)
-3. 이 폴더에서 실행한다.
+1. `java -version`으로 21이 나오는지 확인한다.
+2. 레포 루트에서 `.env.example`을 `.env`로 복사하고 값을 채운다. `.env`는 커밋하지 않는다.
+3. 루트에서 `docker compose up -d`로 MySQL, Redis를 띄운다. `docker compose ps`로 running인지 확인한다.
+4. `.env` 값을 환경변수로 넣는다. 터미널을 새로 열 때마다 해야 한다.
 
-```bash
-./gradlew bootRun      # Windows: gradlew.bat bootRun
-```
+   PowerShell (루트 폴더에서):
+   ```powershell
+   Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object {
+       $k, $v = $_ -split '=', 2
+       [Environment]::SetEnvironmentVariable($k.Trim(), $v.Trim(), 'Process')
+   }
+   ```
+   Git Bash / Mac:
+   ```bash
+   set -a; source .env; set +a
+   ```
+   IntelliJ를 쓰면 Run 설정의 Environment variables에 넣어도 된다.
 
-확인: `http://127.0.0.1:8080/api/health` → `{"data":{"status":"ok"}}`
+5. 같은 터미널에서 실행한다.
+   ```bash
+   cd backend
+   ./gradlew bootRun      # Windows: .\gradlew.bat bootRun
+   ```
+6. 확인: `http://127.0.0.1:8080/api/health` → `{"data":{"status":"ok"}}`
+7. AI 서버가 필요하면 루트에서 `docker compose --profile ai up -d`를 실행한다.
+
+## 자주 막히는 것
+
+| 증상 | 해결 |
+|---|---|
+| `Communications link failure` | MySQL이 안 떠 있다. `docker compose ps` 확인 |
+| `Access denied for user` | 4번 환경변수가 안 들어갔다. 같은 터미널에서 실행했는지 확인 |
+| `Schema-validation: missing table` | 엔티티와 `db/schema.sql`이 다르다 |
+| POST가 403 `csrf_invalid` | CSRF 토큰이 없다. `GET /api/auth/csrf` 후 `X-XSRF-TOKEN` 헤더로 보낸다 |
+| 다른 API가 401 `unauthorized` | 로그인 세션이 없다 |
+| 포트 8080 사용 중 | 이미 켜진 서버를 끈다 |
 
 ## 테스트
 
@@ -28,17 +55,26 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회�
 ./gradlew build
 ```
 
-테스트는 메모리 DB(H2)를 써서 MySQL 없이 돈다. CI도 같은 명령을 실행한다.
+H2 메모리 DB로 돌아서 MySQL 없이 된다. CI도 같은 명령을 쓴다.
 
 ## 패키지 구조
 
 ```text
 com.plab.backend
-├── global/          # 공용: 설정, 공통 응답. 고칠 때는 따로 작은 PR로
-│   ├── config/
-│   └── response/
-├── health/          # 동작 확인용
-└── (기능별 패키지)   # auth, user, equipment, upload, analysis ...
+├── global/        # 공용. 고칠 때는 따로 작은 PR로
+│   ├── config/      SecurityConfig
+│   ├── security/    CSRF 토큰 API, 보안 오류 응답
+│   ├── exception/   ErrorCode, BusinessException, 전역 예외 처리
+│   ├── response/    ApiResponse, ErrorResponse
+│   └── client/      AiClient (FastAPI 호출)
+├── health/        # 동작 확인용
+├── user/          # A: 회원, 로그인
+├── equipment/     # A: 설비
+├── judgment/      # A: 판정
+├── inspection/    # A: 점검
+├── upload/        # B: CSV 업로드
+├── analysis/      # B: 분석 요청·결과
+└── dashboard/     # B: 대시보드
 ```
 
-기능은 패키지 단위로 나눠 담당을 정한다. 자세한 규칙은 루트 `CONTRIBUTING.md`.
+담당과 규칙은 루트 `CONTRIBUTING.md`의 "백엔드 규칙"을 본다.

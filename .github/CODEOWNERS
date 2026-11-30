@@ -1,6 +1,34 @@
-# 영역별 리뷰 담당. 아이디를 채우고 줄 앞의 #을 지우면 PR에 리뷰어가 자동 지정된다.
-/ai/          @hoo743-ui
-/.github/     @hoo743-ui
-/deploy/      @hoo743-ui
-# /backend/   @백엔드1 @백엔드2
-# /front/     @프론트1 @프론트2
+# 파일별 리뷰 담당. PR에 해당 파일이 있으면 자동으로 리뷰 요청이 간다.
+# 아래쪽 줄이 우선한다. 팀원 합류 후 @hoo743-ui 를 실제 아이디로 바꾼다.
+
+# 기본
+*                                                    @hoo743-ui
+
+# 공용 (CI, 배포, 루트 설정)
+/.github/                                            @hoo743-ui
+/deploy/                                             @hoo743-ui
+/docker-compose.yml                                  @hoo743-ui
+/.env.example                                        @hoo743-ui
+
+# AI
+/ai/                                                 @hoo743-ui
+
+# 프론트
+/front/                                              @hoo743-ui
+
+# 백엔드 공용 (두 백엔드 모두 리뷰)
+/backend/build.gradle                                @hoo743-ui
+/backend/src/main/resources/                         @hoo743-ui
+/backend/src/main/java/com/plab/backend/global/      @hoo743-ui
+/backend/db/                                         @hoo743-ui
+
+# 백엔드 A: user, equipment, judgment, inspection
+/backend/src/main/java/com/plab/backend/user/        @hoo743-ui
+/backend/src/main/java/com/plab/backend/equipment/   @hoo743-ui
+/backend/src/main/java/com/plab/backend/judgment/    @hoo743-ui
+/backend/src/main/java/com/plab/backend/inspection/  @hoo743-ui
+
+# 백엔드 B: upload, analysis, dashboard
+/backend/src/main/java/com/plab/backend/upload/      @hoo743-ui
+/backend/src/main/java/com/plab/backend/analysis/    @hoo743-ui
+/backend/src/main/java/com/plab/backend/dashboard/   @hoo743-ui

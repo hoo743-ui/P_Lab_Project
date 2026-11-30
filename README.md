@@ -38,7 +38,7 @@
 | 폴더 | 내용 | 담당 |
 |---|---|---|
 | `front/` | React 프론트엔드 | 프론트엔드 |
-| `backend/` | Spring Boot 서버 | 백엔드 |
+| `backend/` | Spring Boot 서버 ([실행 방법](backend/README.md)) | 백엔드 |
 | `ai/` | FastAPI 서버, 학습·전처리 코드 | AI |
 | `deploy/` | EC2용 compose, 배포 스크립트 | 공통 |
 | `.github/workflows/` | CI 설정 | 공통 |
@@ -59,7 +59,7 @@
 | 항목 | 버전 |
 |---|---|
 | Java | 21 LTS |
-| Spring Boot | 3.5.x |
+| Spring Boot | 3.5.16 |
 | Spring Security | 6.5.x |
 | Spring Data JPA | 3.5.x |
 | Hibernate | 6.6.x |
@@ -80,7 +80,10 @@ Spring Security, JPA, Hibernate 등 세부 라이브러리 버전은 Spring Boot
 
 | 항목 | 버전 |
 |---|---|
-| Node, React | 확인 후 기재 |
+| Node | 20 |
+| React | 19.2 |
+| Vite | 7.2 |
+| TypeScript | 5.9 |
 
 ### 인프라
 
@@ -102,13 +105,13 @@ docker compose --profile ai up -d     # + FastAPI
 
 | 서비스 | 포트 | 공개 범위 |
 |---|---|---|
+| Spring Boot | 8080 | 같은 PC 안에서만 (`127.0.0.1`) |
+| React 개발 서버 | 5173 (Vite 기본값) | 같은 PC 안에서만 |
 | FastAPI | 8000 | 같은 PC 안에서만 (`127.0.0.1`) |
 | MySQL | 3306 | 같은 PC 안에서만 |
 | Redis | 6379 | 같은 PC 안에서만 |
-| Spring Boot | 확인 후 기재 | |
-| React 개발 서버 | 확인 후 기재 | |
 
-로컬에서는 MySQL 컨테이너를 쓰고, 배포 서버만 RDS를 쓴다.
+로컬에서는 MySQL 컨테이너를 쓰고, 배포 서버만 RDS를 쓴다. 백엔드 실행 순서는 [backend/README.md](backend/README.md)를 본다.
 
 배포 환경에서 FastAPI, Redis 포트는 외부에 열지 않는다. RDS는 EC2에서만 접속할 수 있다.
 
@@ -125,7 +128,7 @@ docker compose --profile ai up -d     # + FastAPI
 | `AI_SOURCE_DIR` | 로컬 compose | FastAPI 코드 경로 |
 | `AI_BUNDLE_DIR` | compose | 모델 번들 폴더 경로 |
 | `BUNDLE_DIR` | FastAPI | 컨테이너 안의 번들 위치 |
-| `INTERNAL_TOKEN` | Spring Boot, FastAPI | 서버 간 인증 (사용 여부 미정) |
+| `INTERNAL_TOKEN` | Spring Boot, FastAPI | 서버 간 인증. Spring이 `X-Internal-Token` 헤더로 보낸다 |
 | `IMAGE_TAG`, `BUNDLE_S3_URI` | 배포 서버 | 배포할 이미지 태그, 번들 S3 위치 |
 
 ## API 공통 규칙
@@ -136,15 +139,27 @@ docker compose --profile ai up -d     # + FastAPI
 | 내부 API 기본 경로 | `/internal` |
 | 일반 요청 | `Content-Type: application/json` |
 | 성공 응답 | `{ "data": ... }` |
-| 오류 응답 | `{ "error": ... }` |
+| 오류 응답 | `{ "error": { "code": "not_found", "message": "..." } }` |
+| 오류 코드 | 소문자 `snake_case` (`invalid_input`, `unauthorized`, `csrf_invalid`, `ai_unavailable` 등) |
 | JSON 필드명 | `snake_case` |
 | 날짜 | `YYYY-MM-DD` |
 | 날짜·시각 | ISO 8601 UTC |
 | 역할 | `USER`, `ADMIN` |
-| 인증 | Spring Security 서버 세션 (제안) |
+| 인증 | Spring Security 서버 세션 + CSRF 토큰 |
+| 업로드 한도 | 20MB (Nginx, Spring, FastAPI 동일) |
+
+### 인증 흐름
+
+1. 프론트는 앱 시작 시 `GET /api/auth/csrf`를 호출한다. 응답과 함께 쿠키 `XSRF-TOKEN`이 내려온다.
+2. POST, PUT, PATCH, DELETE 요청에는 그 값을 헤더 `X-XSRF-TOKEN`으로 보낸다. 없으면 403 `csrf_invalid`.
+3. 로그인하면 세션 쿠키가 생긴다. 로그인이 필요한 API를 세션 없이 부르면 401 `unauthorized`.
+4. `/api/admin/**`은 `ADMIN`만 호출할 수 있다.
 
 ### AI 내부 API
 
-| Method | URL | 설명 |
-|---|---|---|
-| GET |
+Spring Boot만 호출한다. 요청 헤더 `X-Internal-Token`이 필요하다.
+
+| Method | URL | 요청 | 설명 |
+|---|---|---|---|
+| GET | `/internal/health` | 없음 | 동작 확인. `{ "data": { "status": "ok" } }` |
+| POST | `/internal/predict` | `text/csv` (하루치, 20MB 이하) | 이상
