@@ -33,7 +33,7 @@ Spring Boot만 호출한다. 헤더 `X-Internal-Token` 필요.
 | POST | `/internal/predict` | `text/csv` 하루치(20MB 이하) → 분석 결과 |
 | GET | `/internal/docs` | Swagger (내부망에서만) |
 
-응답 형식과 판정 규칙은 [`docs/ai/model-spec.md`](../docs/ai/model-spec.md)를 본다.
+응답 형식은 `app/mock.py`(예시 결과)와 백엔드의 `AiPredictResult`를, 판정 규칙은 `app/pipeline.py` 맨 위 주석을 본다.
 
 ## 로컬 실행
 
