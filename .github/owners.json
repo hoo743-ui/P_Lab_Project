@@ -1,0 +1,54 @@
+{
+  "_설명": "담당 영역. 파일은 가장 길게 일치하는 경로의 영역에 속한다. shared 영역은 담당자끼리 서로 승인해야 한다. owners가 빈 영역은 maintainers 승인이 필요하다. \"*\"는 누구나 수정 가능.",
+  "maintainers": ["hoo743-ui"],
+  "areas": {
+    "ai": {
+      "owners": ["hoo743-ui"],
+      "paths": ["ai/"]
+    },
+    "front": {
+      "owners": [],
+      "paths": ["front/"]
+    },
+    "backend-a": {
+      "owners": [],
+      "paths": [
+        "backend/src/main/java/com/plab/backend/user/",
+        "backend/src/main/java/com/plab/backend/equipment/",
+        "backend/src/main/java/com/plab/backend/judgment/",
+        "backend/src/main/java/com/plab/backend/inspection/",
+        "backend/src/test/java/com/plab/backend/user/",
+        "backend/src/test/java/com/plab/backend/equipment/",
+        "backend/src/test/java/com/plab/backend/judgment/",
+        "backend/src/test/java/com/plab/backend/inspection/"
+      ]
+    },
+    "backend-b": {
+      "owners": [],
+      "paths": [
+        "backend/src/main/java/com/plab/backend/upload/",
+        "backend/src/main/java/com/plab/backend/analysis/",
+        "backend/src/main/java/com/plab/backend/dashboard/",
+        "backend/src/test/java/com/plab/backend/upload/",
+        "backend/src/test/java/com/plab/backend/analysis/",
+        "backend/src/test/java/com/plab/backend/dashboard/"
+      ]
+    },
+    "backend-shared": {
+      "owners": [],
+      "paths": ["backend/"],
+      "shared": true
+    },
+    "infra": {
+      "owners": ["hoo743-ui"],
+      "paths": [
+        ".github/", "deploy/", "docker-compose.yml", ".env.example",
+        ".gitignore", ".gitattributes", ".editorconfig", "AGENTS.md", "CLAUDE.md"
+      ]
+    },
+    "docs": {
+      "owners": ["*"],
+      "paths": ["README.md", "CONTRIBUTING.md", "docs/"]
+    }
+  }
+}
