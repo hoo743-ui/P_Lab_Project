@@ -29,7 +29,6 @@ class HealthControllerTest {
         mockMvc.perform(get("/api/anything"))
                 .andExpect(status().isUnauthorized());
     }
-}
 
     @Test
     void depsShowsEachConnection() throws Exception {
@@ -39,4 +38,5 @@ class HealthControllerTest {
                 .andExpect(jsonPath("$.data.redis").exists())
                 .andExpect(jsonPath("$.data.ai").exists())
                 .andExpect(jsonPath("$.data.status").exists());
+    }
 }
