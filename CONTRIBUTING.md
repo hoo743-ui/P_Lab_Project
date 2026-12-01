@@ -12,7 +12,7 @@
 git clone https://github.com/hoo743-ui/P_Lab_Project.git
 cd P_Lab_Project
 git checkout develop
-cp .env.example .env        # 값은 팀에서 따로 전달받아 채운다
+cp .env.example .env        # 로컬용 기본값이 들어 있어 그대로 쓰면 된다
 docker compose up -d        # MySQL, Redis 실행
 ```
 
