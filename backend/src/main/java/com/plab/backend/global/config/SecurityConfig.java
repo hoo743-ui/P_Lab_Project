@@ -32,6 +32,7 @@ public class SecurityConfig {
             "/api/auth/csrf",
             "/api/auth/signup",
             "/api/auth/login",
+            "/api/health/deps"
     };
 
     @Bean
@@ -70,3 +71,4 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 }
+
