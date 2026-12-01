@@ -32,7 +32,7 @@ public class SecurityConfig {
             "/api/auth/csrf",
             "/api/auth/signup",
             "/api/auth/login",
-            "/api/auth/deps"
+            "/api/health/deps"
     };
 
     @Bean
