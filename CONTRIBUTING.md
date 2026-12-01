@@ -12,7 +12,7 @@
 git clone https://github.com/hoo743-ui/P_Lab_Project.git
 cd P_Lab_Project
 git checkout develop
-cp .env.example .env        # 값은 팀에서 따로 전달받아 채운다
+cp .env.example .env        # 로컬용 기본값이 들어 있어 그대로 쓰면 된다
 docker compose up -d        # MySQL, Redis 실행
 ```
 
@@ -92,7 +92,7 @@ git merge origin/develop
 | 공용 | `global` (설정, 보안, 예외, 응답 형식, AI 호출) |
 
 - 자기 패키지 안에서는 자유롭게 작업한다.
-- `global/`, `application.yml`, `build.gradle`, `db/schema.sql`은 공용 파일이다. 고칠 때는 그 변경만 담은 작은 PR로 올리고 다른 백엔드에게 먼저 말한다.
+- `global/`, `application.yml`, `build.gradle`은 공용 파일이다. 고칠 때는 그 변경만 담은 작은 PR로 올리고 다른 백엔드에게 먼저 말한다.
 - 엔티티는 그 테이블을 책임지는 패키지에 둔다. 다른 패키지의 데이터가 필요하면 상대 패키지의 Service를 호출한다. 남의 Repository를 직접 쓰지 않는다.
 - 로컬 DB는 각자 PC에서 `docker compose up -d`로 띄운다.
 
@@ -122,7 +122,12 @@ user/
 ### DB 변경
 
 - `ddl-auto`는 `validate`다. 엔티티가 테이블과 다르면 서버가 뜨지 않는다.
-- 테이블을 바꿀 때는 `db/schema.sql`과 엔티티를 같은 PR에서 고친다.
+- 테이블은 Flyway로 관리한다. **SQL 파일을 추가하면 서버가 뜰 때 로컬과 RDS에 자동 적용**된다.
+- 위치: `backend/src/main/resources/db/migration/<자기 패키지>/` (예: `user/`, `analysis/`). 자기 폴더만 쓴다.
+- 파일 이름: `V{날짜}_{시분}__{설명}.sql` (예: `V20261203_1430__create_user.sql`). 시간까지 넣어서 두 사람이 같은 번호를 쓰지 않게 한다.
+- **develop에 머지된 SQL 파일은 절대 고치지 않는다.** 바꿀 게 있으면 새 파일(`ALTER TABLE ...`)을 추가한다. 고치면 서버가 checksum 오류로 안 뜬다.
+- 테이블을 바꿀 때는 SQL 파일과 엔티티를 같은 PR에 올린다. 다른 패키지 테이블을 참조(외래키)하면 그 테이블이 먼저 머지된 뒤에 올린다.
+- 머지 전 내 SQL을 고쳐서 로컬이 checksum 오류가 나면 로컬 DB를 비운다: `docker compose down -v && docker compose up -d`
 - 운영 DB(RDS)는 직접 고치지 않는다. 바꿔야 하면 단톡에 먼저 공유한다.
 
 ### 테스트

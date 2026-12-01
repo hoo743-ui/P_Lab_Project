@@ -21,12 +21,25 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # 테이블은 db/schema.sql 로 만들고, 엔티티가 그 구조와 맞는지만 검사한다.
+      # 테이블은 Flyway(db/migration)가 만들고, 엔티티가 그 구조와 맞는지만 검사한다.
       ddl-auto: ${JPA_DDL_AUTO:validate}
 
   sql:
     init:
       mode: never
+
+  # 서버가 뜰 때 resources/db/migration/**/V*.sql 중 아직 안 들어간 것만 순서대로 적용한다.
+  # 로컬 MySQL, RDS 모두 같다. 적용 기록은 DB의 flyway_schema_history 테이블에 남는다.
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    # 이미 테이블이 있는 DB에 처음 붙어도 멈추지 않게 0번에서 시작한다
+    baseline-on-migrate: true
+    baseline-version: 0
+    # 두 사람이 만든 파일이 머지 순서와 시간 순서가 달라도 적용한다
+    out-of-order: true
+    # 운영 DB 전체 삭제 명령은 막는다
+    clean-disabled: true
 
   data:
     redis:
@@ -47,3 +60,9 @@ ai:
   internal-token: ${INTERNAL_TOKEN:}
   connect-timeout: 3s
   read-timeout: 120s
+
+# 업로드 파일 저장 (S3). 버킷이 비어 있으면 업로드 기능이 정한 로컬 대체 방식을 쓴다
+storage:
+  s3:
+    bucket: ${S3_BUCKET:}
+    region: ${AWS_REGION:ap-northeast-2}

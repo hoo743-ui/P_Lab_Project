@@ -2,23 +2,39 @@
 #   docker compose up -d                 → MySQL + Redis
 #   docker compose --profile ai up -d    → + FastAPI
 # 모든 포트는 내 PC 안(127.0.0.1)에서만 열린다.
+#
+# MySQL은 RDS와 같은 8.4, 같은 문자셋(utf8mb4_unicode_ci)으로 뜬다.
+# 테이블은 백엔드가 뜰 때 Flyway가 자동으로 만든다 (backend/src/main/resources/db/migration).
+# 로컬 DB를 완전히 비우려면: docker compose down -v && docker compose up -d  (로컬 데이터 삭제됨)
 services:
   mysql:
     image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-localroot}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-plab}
+      MYSQL_USER: ${MYSQL_USER:-plab}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-localplab}
+      TZ: UTC
     ports:
       - "127.0.0.1:3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-localroot}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   redis:
     image: redis:7.4
     ports:
       - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   ai:
     profiles: ["ai"]
@@ -26,6 +42,7 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment:
       BUNDLE_DIR: /bundles
+      BUNDLE_VERSION: ${BUNDLE_VERSION:-}
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-}
       AI_MOCK: ${AI_MOCK:-}
       AI_MOCK_SCENARIO: ${AI_MOCK_SCENARIO:-warning}
@@ -33,7 +50,7 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ${AI_SOURCE_DIR:-./ai}:/app
-      - ${AI_BUNDLE_DIR:-./bundles}:/bundles
+      - ${AI_BUNDLE_DIR:-./bundles}:/bundles:ro
 
 volumes:
   mysql-data:

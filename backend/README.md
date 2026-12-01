@@ -13,8 +13,8 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회, 
 ## 로컬 실행
 
 1. `java -version`으로 21이 나오는지 확인한다.
-2. 레포 루트에서 `.env.example`을 `.env`로 복사하고 값을 채운다. `.env`는 커밋하지 않는다.
-3. 루트에서 `docker compose up -d`로 MySQL, Redis를 띄운다. `docker compose ps`로 running인지 확인한다.
+2. 레포 루트에서 `.env.example`을 `.env`로 복사한다. 로컬용 기본값이 들어 있어 **그대로 써도 된다**. `.env`는 커밋하지 않는다.
+3. 루트에서 `docker compose up -d`로 MySQL, Redis를 띄운다. `docker compose ps`에서 둘 다 `healthy`가 되면 준비된 것이다. 테이블은 5번에서 서버가 뜰 때 Flyway가 자동으로 만든다.
 4. `.env` 값을 환경변수로 넣는다. 터미널을 새로 열 때마다 해야 한다.
 
    PowerShell (루트 폴더에서):
@@ -44,7 +44,8 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회, 
 |---|---|
 | `Communications link failure` | MySQL이 안 떠 있다. `docker compose ps` 확인 |
 | `Access denied for user` | 4번 환경변수가 안 들어갔다. 같은 터미널에서 실행했는지 확인 |
-| `Schema-validation: missing table` | 엔티티와 `db/schema.sql`이 다르다 |
+| `Schema-validation: missing table` | 엔티티에 맞는 SQL 파일이 `db/migration`에 없다 |
+| `Validate failed: Migration checksum mismatch` | 이미 적용된 SQL 파일을 고쳤다. 머지 전이면 `docker compose down -v` 후 다시 띄우고, 머지 후면 원래대로 되돌리고 새 파일을 추가한다 |
 | POST가 403 `csrf_invalid` | CSRF 토큰이 없다. `GET /api/auth/csrf` 후 `X-XSRF-TOKEN` 헤더로 보낸다 |
 | 다른 API가 401 `unauthorized` | 로그인 세션이 없다 |
 | 포트 8080 사용 중 | 이미 켜진 서버를 끈다 |
@@ -55,7 +56,7 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회, 
 ./gradlew build
 ```
 
-H2 메모리 DB로 돌아서 MySQL 없이 된다. CI도 같은 명령을 쓴다.
+H2 메모리 DB로 돌아서 MySQL 없이 된다. CI는 여기에 더해 MySQL 8.4를 띄워서 `db/migration`의 SQL이 실제로 적용되고 엔티티와 맞는지(`MigrationMySqlTest`)까지 검사한다.
 
 ## 패키지 구조
 
