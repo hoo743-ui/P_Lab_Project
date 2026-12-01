@@ -5,8 +5,8 @@
 >
 > 1. `main`, `develop`에는 직접 push할 수 없습니다. 모든 변경은 PR로 올립니다.
 > 2. `develop`에서 작업 브랜치를 만듭니다. (`feat/기능명`, `fix/버그명`)
-> 3. PR의 base는 `develop`으로 바꿉니다. 기본값이 `main`으로 잡힙니다.
-> 4. CI 4개(`ai`, `backend`, `front`, `secrets-check`)가 통과해야 병합됩니다.
+> 3. PR의 base는 `develop`입니다. (기본 브랜치라 자동으로 잡힙니다. 배포용 `develop → main`만 base를 `main`으로 고릅니다)
+> 4. CI 5개(`ai`, `backend`, `front`, `secrets-check`, `ownership`)가 통과해야 병합됩니다.
 > 5. `.env`, 키 파일, 암호, 데이터, 모델 파일은 올리지 않습니다. 이 저장소는 공개 저장소입니다.
 > 6. AI 코딩 도구(Claude Code, Cursor 등)를 쓰면 [AGENTS.md](AGENTS.md) 규칙을 따릅니다. 담당 영역 밖의 파일은 담당자 승인 없이 병합되지 않습니다.
 
