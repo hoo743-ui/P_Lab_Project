@@ -20,7 +20,11 @@
         "backend/src/test/java/com/plab/backend/user/",
         "backend/src/test/java/com/plab/backend/equipment/",
         "backend/src/test/java/com/plab/backend/judgment/",
-        "backend/src/test/java/com/plab/backend/inspection/"
+        "backend/src/test/java/com/plab/backend/inspection/",
+        "backend/src/main/resources/db/migration/user/",
+        "backend/src/main/resources/db/migration/equipment/",
+        "backend/src/main/resources/db/migration/judgment/",
+        "backend/src/main/resources/db/migration/inspection/"
       ]
     },
     "backend-b": {
@@ -31,7 +35,10 @@
         "backend/src/main/java/com/plab/backend/dashboard/",
         "backend/src/test/java/com/plab/backend/upload/",
         "backend/src/test/java/com/plab/backend/analysis/",
-        "backend/src/test/java/com/plab/backend/dashboard/"
+        "backend/src/test/java/com/plab/backend/dashboard/",
+        "backend/src/main/resources/db/migration/upload/",
+        "backend/src/main/resources/db/migration/analysis/",
+        "backend/src/main/resources/db/migration/dashboard/"
       ]
     },
     "backend-shared": {

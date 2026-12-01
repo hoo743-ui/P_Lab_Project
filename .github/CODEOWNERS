@@ -20,15 +20,21 @@
 /backend/build.gradle                                @hoo743-ui
 /backend/src/main/resources/                         @hoo743-ui
 /backend/src/main/java/com/plab/backend/global/      @hoo743-ui
-/backend/db/                                         @hoo743-ui
 
 # 백엔드 A: user, equipment, judgment, inspection
 /backend/src/main/java/com/plab/backend/user/        @hoo743-ui
 /backend/src/main/java/com/plab/backend/equipment/   @hoo743-ui
 /backend/src/main/java/com/plab/backend/judgment/    @hoo743-ui
 /backend/src/main/java/com/plab/backend/inspection/  @hoo743-ui
+/backend/src/main/resources/db/migration/user/       @hoo743-ui
+/backend/src/main/resources/db/migration/equipment/  @hoo743-ui
+/backend/src/main/resources/db/migration/judgment/   @hoo743-ui
+/backend/src/main/resources/db/migration/inspection/ @hoo743-ui
 
 # 백엔드 B: upload, analysis, dashboard
 /backend/src/main/java/com/plab/backend/upload/      @hoo743-ui
 /backend/src/main/java/com/plab/backend/analysis/    @hoo743-ui
 /backend/src/main/java/com/plab/backend/dashboard/   @hoo743-ui
+/backend/src/main/resources/db/migration/upload/     @hoo743-ui
+/backend/src/main/resources/db/migration/analysis/   @hoo743-ui
+/backend/src/main/resources/db/migration/dashboard/  @hoo743-ui
