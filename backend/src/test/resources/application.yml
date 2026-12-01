@@ -6,6 +6,11 @@ spring:
     username: sa
     password:
 
+  # 테스트는 Redis 없이 돈다: 세션은 메모리에 둔다
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
+
   # 일반 테스트는 H2 + 엔티티로 테이블 생성. MySQL용 SQL 검사는 MigrationMySqlTest(CI)가 한다
   flyway:
     enabled: false
