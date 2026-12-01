@@ -27,6 +27,34 @@ npm run build
 
 타입 검사 후 `dist/` 에 결과가 만들어진다. CI도 같은 명령을 실행한다.
 
+## API 호출
+
+백엔드 호출은 `src/api/client.ts`의 `api`만 쓴다. `fetch`를 직접 쓰지 않는다.
+
+```ts
+import { api, ApiError, setUnauthorizedHandler } from './api/client'
+
+setUnauthorizedHandler(() => { /* 로그인 화면으로 이동 */ })   // 앱 시작 시 한 번
+
+const me = await api.get<User>('/users/me')                   // 실제 요청: GET /api/users/me
+await api.post('/auth/login', { email, password })
+const result = await api.upload<UploadResult>('/uploads', file)
+
+try { ... } catch (e) {
+  if (e instanceof ApiError && e.code === 'csv_invalid') { /* e.message 표시 */ }
+}
+```
+
+| 알아서 처리하는 것 | 내용 |
+|---|---|
+| 응답 꺼내기 | `{ "data": ... }`에서 `data`만 돌려준다 |
+| 오류 | `{ "error": { "code", "message" } }`를 `ApiError`로 던진다. `e.status`, `e.code`, `e.message` |
+| CSRF | POST·PUT·PATCH·DELETE에 `X-XSRF-TOKEN`을 붙이고, 만료되면 다시 받아 한 번 재시도 |
+| 로그인 만료 | 401이면 `setUnauthorizedHandler`로 등록한 함수 호출 |
+| 세션 쿠키 | 같은 주소로 자동 전송 |
+
+필드 이름은 백엔드 규칙대로 `snake_case`로 온다. (`health_index`, `alarm_hours`)
+
 ## 규칙
 
 - API는 `/api/...` 같은 상대 경로로 호출한다. 서버 주소를 코드에 적지 않는다.
