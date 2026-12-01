@@ -17,3 +17,9 @@ spring:
 ai:
   server-url: http://127.0.0.1:8000
   internal-token: test
+
+
+data:
+  redis:
+    connect-timeout: 1s
+    timeout: 1s

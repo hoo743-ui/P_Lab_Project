@@ -29,4 +29,14 @@ class HealthControllerTest {
         mockMvc.perform(get("/api/anything"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void depsShowsEachConnection() throws Exception {
+        mockMvc.perform(get("/api/health/deps"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.db").value("ok"))
+                .andExpect(jsonPath("$.data.redis").exists())
+                .andExpect(jsonPath("$.data.ai").exists())
+                .andExpect(jsonPath("$.data.status").exists());
+    }
 }
