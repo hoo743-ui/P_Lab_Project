@@ -43,6 +43,7 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회, 
 | 증상 | 해결 |
 |---|---|
 | `Communications link failure` | MySQL이 안 떠 있다. `docker compose ps` 확인 |
+| 로그인이 안 되거나 `RedisConnectionFailure` | Redis가 안 떠 있다. 세션이 Redis에 저장된다. `docker compose up -d` |
 | `Access denied for user` | 4번 환경변수가 안 들어갔다. 같은 터미널에서 실행했는지 확인 |
 | `Schema-validation: missing table` | 엔티티에 맞는 SQL 파일이 `db/migration`에 없다 |
 | `Validate failed: Migration checksum mismatch` | 이미 적용된 SQL 파일을 고쳤다. 머지 전이면 `docker compose down -v` 후 다시 띄우고, 머지 후면 원래대로 되돌리고 새 파일을 추가한다 |
@@ -63,7 +64,8 @@ H2 메모리 DB로 돌아서 MySQL 없이 된다. CI는 여기에 더해 MySQL 8
 ```text
 com.plab.backend
 ├── global/        # 공용. 고칠 때는 따로 작은 PR로
-│   ├── config/      SecurityConfig
+│   ├── config/      SecurityConfig, JpaConfig(시각 자동 기록), S3Config(S3Client), OpenApiConfig(API 문서)
+│   ├── entity/      BaseTimeEntity (created_at, updated_at) — 모든 엔티티가 상속
 │   ├── security/    CSRF 토큰 API, 보안 오류 응답
 │   ├── exception/   ErrorCode(인터페이스), CommonErrorCode, BusinessException, 전역 예외 처리
 │   ├── response/    ApiResponse, ErrorResponse
@@ -79,3 +81,22 @@ com.plab.backend
 ```
 
 담당과 규칙은 루트 `CONTRIBUTING.md`의 "백엔드 규칙"을 본다.
+```text
+src/main/resources/
+├── application.yml          # 공용 설정 (값은 환경변수)
+└── db/migration/            # Flyway SQL. 패키지별 폴더 (README 참고)
+    ├── user/  equipment/  judgment/  inspection/     # A
+    └── upload/  analysis/  dashboard/                # B
+```
+
+## 공용 기능 쓰는 법
+
+| 필요한 것 | 쓰는 법 |
+|---|---|
+| 테이블 | `db/migration/<패키지>/V{yyyyMMdd}_{HHmm}__{설명}.sql` 추가 → 서버 시작 시 자동 적용 |
+| 엔티티 | `public class User extends BaseTimeEntity` (SQL에 `created_at`, `updated_at` 컬럼) |
+| 응답 | `ApiResponse.of(data)` / 오류는 `throw new BusinessException(XxxErrorCode.YYY)` |
+| 로그인 사용자 | 세션(Redis). 로그인 API에서 `securityContextRepository.saveContext(...)` |
+| 파일 저장 | `S3Client` 주입, 버킷은 `@Value("${storage.s3.bucket}")` |
+| AI 분석 | `AiClient.predict(csvBytes)` → `AiPredictResult` |
+| API 문서 | 컨트롤러 `@Tag(name = "user")`, 메서드 `@Operation(summary = "회원가입")` |
