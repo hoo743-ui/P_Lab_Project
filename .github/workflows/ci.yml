@@ -9,7 +9,7 @@ on:
 jobs:
   ai:
     runs-on: ubuntu-latest
-    container: python:3.9-slim
+    container: python:3.9.21-slim
     steps:
       - uses: actions/checkout@v4
       - name: 파이썬 문법 검사
