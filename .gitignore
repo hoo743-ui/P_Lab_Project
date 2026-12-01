@@ -38,3 +38,7 @@ node_modules/
 
 # VS Code Java 확장 컴파일 결과
 backend/bin/
+
+# 작업 중 생기는 임시 파일
+*.patch
+result*.json
