@@ -71,6 +71,9 @@
 - 성공 응답 `{ "data": ... }`, 오류 응답 `{ "error": { "code", "message" } }`, JSON 필드는 `snake_case`
 - 백엔드 오류는 `throw new BusinessException(코드)`. 공용 코드는 `CommonErrorCode`, 기능별 코드는 자기 패키지의 `XxxErrorCode` enum에 추가한다 (`global/` 파일은 고치지 않는다)
 - AI 호출은 `AiClient.predict(csvBytes)`만 사용
+- 엔티티는 `BaseTimeEntity`를 상속한다. 테이블은 `backend/src/main/resources/db/migration/<자기 패키지>/V{yyyyMMdd}_{HHmm}__{설명}.sql`로 만든다
+- S3는 `S3Client`를 주입받아 쓴다. 접근 키를 코드나 설정에 넣지 않는다
+- 컨트롤러에는 `@Tag`, `@Operation(summary = ...)`를 붙여 API 문서(`/swagger-ui`)에 나오게 한다
 - 작업을 마치면 바뀐 내용, 테스트 결과, 남은 확인 사항을 짧게 정리해서 알려준다
 
 ## 6. 담당 영역 (요약)
@@ -81,8 +84,8 @@
 |---|---|
 | AI | `ai/` |
 | 프론트 | `front/` |
-| 백엔드 A | `user/`, `equipment/`, `judgment/`, `inspection/` (main·test) |
-| 백엔드 B | `upload/`, `analysis/`, `dashboard/` (main·test) |
-| 백엔드 공용 | 그 밖의 `backend/` 전부 (`global/`, 설정, `build.gradle`, `db/`) — 담당자끼리 서로 승인 |
+| 백엔드 A | `user/`, `equipment/`, `judgment/`, `inspection/` (main·test 코드, `db/migration/` 아래 같은 이름 폴더) |
+| 백엔드 B | `upload/`, `analysis/`, `dashboard/` (main·test 코드, `db/migration/` 아래 같은 이름 폴더) |
+| 백엔드 공용 | 그 밖의 `backend/` 전부 (`global/`, `health/`, `application.yml`, `build.gradle`) — 담당자끼리 서로 승인 |
 | 인프라 | `.github/`, `deploy/`, `docker-compose.yml`, `.env.example`, `AGENTS.md`, `CLAUDE.md` |
 | 문서 | `README.md`, `CONTRIBUTING.md`, `docs/` — 누구나 |

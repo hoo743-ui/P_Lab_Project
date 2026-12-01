@@ -1,11 +1,11 @@
 # 협업 가이드
 
-전체 구조와 버전은 [README](README.md)를 본다. 이 문서는 "어떻게 작업해서 올리는가"만 다룬다.
+전체 구조와 버전은 [README](README.md), 처음 세팅부터 첫 PR까지는 [온보딩 안내](docs/ONBOARDING.md)를 본다. 이 문서는 "어떻게 작업해서 올리는가"의 규칙만 다룬다.
 
 ## 처음 한 번
 
-1. GitHub 초대를 수락한다.
-2. Docker Desktop을 설치한다.
+1. GitHub 초대를 수락하고, 관리자에게 GitHub 아이디를 알려 담당 영역(`owners.json`)에 등록받는다.
+2. Docker Desktop, Git, (백엔드) JDK 21, (프론트) Node 20.19+를 설치한다.
 3. 레포를 받고 `develop`으로 이동한다.
 
 ```bash
@@ -30,11 +30,11 @@ git add -A && git commit -m "feat(backend): CSV 업로드 API 추가"
 git push -u origin feat/csv-upload        # 3. push
 ```
 
-4. GitHub에서 PR을 연다. **base는 `develop`** 으로 바꾼다. (기본값이 `main`으로 잡힌다)
-5. CI 4개(`ai`, `backend`, `front`, `secrets-check`)가 통과하면 **Squash and merge**로 병합한다.
+4. GitHub에서 PR을 연다. base는 `develop`이다 (기본 브랜치라 자동으로 잡힌다. 다른 값이면 고친다).
+5. CI 5개(`ai`, `backend`, `front`, `secrets-check`, `ownership`)가 통과하면 **Squash and merge**로 병합한다. 담당 영역 밖의 파일이 있으면 `ownership`이 실패하고, 그 영역 담당자가 Approve하면 다시 돌아 통과한다.
 6. 병합된 브랜치는 자동으로 지워진다. 로컬에서는 `git checkout develop && git pull` 후 새 브랜치를 딴다.
 
-`develop` → `main` 병합은 배포할 때만 하고, **Merge commit** 방식으로 한다. 병합 후 CI의 `publish`가 끝나면 EC2에서 `deploy.sh`를 실행한다.
+`develop` → `main` 병합은 배포할 때만 하고, **Merge commit** 방식으로 한다. 병합 후 CI의 `publish`(이미지 3개)가 끝나면 EC2에서 `deploy.sh`를 실행한다. `main` → `develop` PR은 만들지 않는다.
 
 ## 브랜치 이름
 
@@ -136,7 +136,8 @@ user/
 
 ### 테스트
 
-- 테스트는 H2로 돈다. MySQL 없이 `./gradlew build`가 통과해야 한다.
+- 테스트는 H2로 돈다. MySQL·Redis 없이 `./gradlew build`가 통과해야 한다.
+- CI는 추가로 MySQL 8.4에 `db/migration` SQL을 실제로 적용하고 엔티티와 맞는지 검사한다(`MigrationMySqlTest`). 로컬 H2에서 통과해도 여기서 실패할 수 있다.
 - 새 API에는 정상 1개, 오류 1개 이상의 테스트를 같이 올린다.
 
 ## 올리면 안 되는 것

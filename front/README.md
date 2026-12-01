@@ -51,9 +51,11 @@ try { ... } catch (e) {
 | 오류 | `{ "error": { "code", "message" } }`를 `ApiError`로 던진다. `e.status`, `e.code`, `e.message` |
 | CSRF | POST·PUT·PATCH·DELETE에 `X-XSRF-TOKEN`을 붙이고, 만료되면 다시 받아 한 번 재시도 |
 | 로그인 만료 | 401이면 `setUnauthorizedHandler`로 등록한 함수 호출 |
-| 세션 쿠키 | 같은 주소로 자동 전송 |
+| 세션 쿠키 | `SESSION` 쿠키를 같은 주소로 자동 전송 |
 
 필드 이름은 백엔드 규칙대로 `snake_case`로 온다. (`health_index`, `alarm_hours`)
+
+**API 목록과 요청·응답 형식**은 백엔드를 띄운 뒤 `http://127.0.0.1:8080/swagger-ui/index.html`에서 본다. 백엔드 코드에서 자동으로 만들어지는 문서라 항상 최신이다. 화면만 먼저 만들 때는 swagger의 응답 예시로 가짜 데이터를 만든다.
 
 ## 규칙
 
