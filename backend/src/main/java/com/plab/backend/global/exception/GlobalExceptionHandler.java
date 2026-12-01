@@ -31,9 +31,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
         FieldError field = e.getBindingResult().getFieldError();
         String message = field == null
-                ? ErrorCode.INVALID_INPUT.getMessage()
+                ? CommonErrorCode.INVALID_INPUT.getMessage()
                 : field.getField() + ": " + field.getDefaultMessage();
-        return respond(ErrorCode.INVALID_INPUT, message);
+        return respond(CommonErrorCode.INVALID_INPUT, message);
     }
 
     @ExceptionHandler({
@@ -41,33 +41,33 @@ public class GlobalExceptionHandler {
             MissingServletRequestParameterException.class,
             MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
-        return respond(ErrorCode.INVALID_INPUT, ErrorCode.INVALID_INPUT.getMessage());
+        return respond(CommonErrorCode.INVALID_INPUT, CommonErrorCode.INVALID_INPUT.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException e) {
-        return respond(ErrorCode.FORBIDDEN, ErrorCode.FORBIDDEN.getMessage());
+        return respond(CommonErrorCode.FORBIDDEN, CommonErrorCode.FORBIDDEN.getMessage());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NoResourceFoundException e) {
-        return respond(ErrorCode.NOT_FOUND, ErrorCode.NOT_FOUND.getMessage());
+        return respond(CommonErrorCode.NOT_FOUND, CommonErrorCode.NOT_FOUND.getMessage());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethod(HttpRequestMethodNotSupportedException e) {
-        return respond(ErrorCode.METHOD_NOT_ALLOWED, ErrorCode.METHOD_NOT_ALLOWED.getMessage());
+        return respond(CommonErrorCode.METHOD_NOT_ALLOWED, CommonErrorCode.METHOD_NOT_ALLOWED.getMessage());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
-        return respond(ErrorCode.PAYLOAD_TOO_LARGE, ErrorCode.PAYLOAD_TOO_LARGE.getMessage());
+        return respond(CommonErrorCode.PAYLOAD_TOO_LARGE, CommonErrorCode.PAYLOAD_TOO_LARGE.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         log.error("처리되지 않은 예외", e);
-        return respond(ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.getMessage());
+        return respond(CommonErrorCode.INTERNAL_ERROR, CommonErrorCode.INTERNAL_ERROR.getMessage());
     }
 
     private ResponseEntity<ErrorResponse> respond(ErrorCode code, String message) {

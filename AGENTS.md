@@ -69,7 +69,8 @@
 
 - 자세한 협업 규칙은 `CONTRIBUTING.md`, 백엔드 실행은 `backend/README.md`, AI는 `ai/README.md`
 - 성공 응답 `{ "data": ... }`, 오류 응답 `{ "error": { "code", "message" } }`, JSON 필드는 `snake_case`
-- 백엔드 오류는 `throw new BusinessException(ErrorCode.XXX)`, AI 호출은 `AiClient.predict(csvBytes)`만 사용
+- 백엔드 오류는 `throw new BusinessException(코드)`. 공용 코드는 `CommonErrorCode`, 기능별 코드는 자기 패키지의 `XxxErrorCode` enum에 추가한다 (`global/` 파일은 고치지 않는다)
+- AI 호출은 `AiClient.predict(csvBytes)`만 사용
 - 작업을 마치면 바뀐 내용, 테스트 결과, 남은 확인 사항을 짧게 정리해서 알려준다
 
 ## 6. 담당 영역 (요약)

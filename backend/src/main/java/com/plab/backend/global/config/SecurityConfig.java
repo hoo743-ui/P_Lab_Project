@@ -1,6 +1,6 @@
 package com.plab.backend.global.config;
 
-import com.plab.backend.global.exception.ErrorCode;
+import com.plab.backend.global.exception.CommonErrorCode;
 import com.plab.backend.global.security.SecurityErrorWriter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,11 +49,11 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((request, response, ex) ->
-                                errorWriter.write(response, ErrorCode.UNAUTHORIZED))
+                                errorWriter.write(response, CommonErrorCode.UNAUTHORIZED))
                         .accessDeniedHandler((request, response, ex) ->
                                 errorWriter.write(response, ex instanceof CsrfException
-                                        ? ErrorCode.CSRF_INVALID
-                                        : ErrorCode.FORBIDDEN)))
+                                        ? CommonErrorCode.CSRF_INVALID
+                                        : CommonErrorCode.FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_APIS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

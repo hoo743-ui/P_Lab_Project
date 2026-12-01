@@ -64,7 +64,7 @@ com.plab.backend
 ├── global/        # 공용. 고칠 때는 따로 작은 PR로
 │   ├── config/      SecurityConfig
 │   ├── security/    CSRF 토큰 API, 보안 오류 응답
-│   ├── exception/   ErrorCode, BusinessException, 전역 예외 처리
+│   ├── exception/   ErrorCode(인터페이스), CommonErrorCode, BusinessException, 전역 예외 처리
 │   ├── response/    ApiResponse, ErrorResponse
 │   └── client/      AiClient (FastAPI 호출)
 ├── health/        # 동작 확인용

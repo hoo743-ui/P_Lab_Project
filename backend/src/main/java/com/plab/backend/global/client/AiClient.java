@@ -3,7 +3,7 @@ package com.plab.backend.global.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.plab.backend.global.exception.BusinessException;
-import com.plab.backend.global.exception.ErrorCode;
+import com.plab.backend.global.exception.CommonErrorCode;
 import java.io.IOException;
 import java.time.Duration;
 import org.slf4j.Logger;
@@ -61,22 +61,22 @@ public class AiClient {
                     .retrieve()
                     .onStatus(HttpStatusCode::is4xxClientError, (request, res) -> {
                         if (res.getStatusCode().value() == 400) {
-                            throw new BusinessException(ErrorCode.CSV_INVALID, readAiMessage(res));
+                            throw new BusinessException(CommonErrorCode.CSV_INVALID, readAiMessage(res));
                         }
                         log.error("AI 서버가 요청을 거부함: {} {}", res.getStatusCode(), readAiMessage(res));
-                        throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+                        throw new BusinessException(CommonErrorCode.AI_UNAVAILABLE);
                     })
                     .body(new ParameterizedTypeReference<AiResponse<AiPredictResult>>() {});
 
             if (response == null || response.data() == null) {
-                throw new BusinessException(ErrorCode.AI_UNAVAILABLE, "AI 서버 응답이 비어 있습니다");
+                throw new BusinessException(CommonErrorCode.AI_UNAVAILABLE, "AI 서버 응답이 비어 있습니다");
             }
             return response.data();
         } catch (BusinessException e) {
             throw e;
         } catch (RestClientException e) {
             log.warn("AI 서버 호출 실패: {}", e.getMessage());
-            throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+            throw new BusinessException(CommonErrorCode.AI_UNAVAILABLE);
         }
     }
 

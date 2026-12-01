@@ -110,7 +110,9 @@ user/
 ### 코드 규칙
 
 - 성공 응답: `ApiResponse.of(data)` → `{ "data": ... }`
-- 오류: `throw new BusinessException(ErrorCode.NOT_FOUND)` → `{ "error": { "code", "message" } }`. 필요한 코드가 없으면 `ErrorCode`에 추가한다 (작은 PR로).
+- 오류: `throw new BusinessException(CommonErrorCode.NOT_FOUND)` → `{ "error": { "code", "message" } }`.
+- 기능별 오류 코드는 **자기 패키지에 enum을 만들어** 추가한다. 예: `user/UserErrorCode implements ErrorCode`. 공용 `CommonErrorCode`는 여러 기능이 같이 쓰는 코드만 둔다. 이렇게 하면 두 사람이 같은 파일을 고칠 일이 없다.
+- 코드 문자열은 소문자 snake_case이고, 겹치지 않게 도메인 단어를 앞에 붙인다. 예: `user_email_duplicated`, `analysis_not_ready`
 - JSON 필드는 snake_case로 자동 변환된다. 자바 코드는 camelCase로 쓴다.
 - DTO는 `record`로 만든다. 엔티티를 응답으로 그대로 내보내지 않는다.
 - AI 호출은 `AiClient.predict(csvBytes)`만 쓴다.
