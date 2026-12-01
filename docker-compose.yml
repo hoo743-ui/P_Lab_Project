@@ -27,6 +27,8 @@ services:
     environment:
       BUNDLE_DIR: /bundles
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-}
+      AI_MOCK: ${AI_MOCK:-}
+      AI_MOCK_SCENARIO: ${AI_MOCK_SCENARIO:-warning}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

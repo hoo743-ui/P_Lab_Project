@@ -31,6 +31,8 @@ services:
     environment:
       BUNDLE_DIR: /bundles
       INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      AI_MOCK: ${AI_MOCK:-}
+      AI_MOCK_SCENARIO: ${AI_MOCK_SCENARIO:-warning}
     volumes:
       - ${AI_BUNDLE_DIR:-./bundles}:/bundles:ro
     networks: [ai]
