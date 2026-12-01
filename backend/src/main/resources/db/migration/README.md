@@ -46,7 +46,8 @@ CREATE TABLE users (
     email       VARCHAR(255) NOT NULL UNIQUE,
     password    VARCHAR(255) NOT NULL,
     name        VARCHAR(50)  NOT NULL,
-    created_at  DATETIME(6)  NOT NULL
+    created_at  DATETIME(6)  NOT NULL,   -- BaseTimeEntity
+    updated_at  DATETIME(6)  NOT NULL    -- BaseTimeEntity
 );
 ```
 

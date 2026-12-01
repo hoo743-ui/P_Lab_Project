@@ -116,6 +116,10 @@ user/
 - JSON 필드는 snake_case로 자동 변환된다. 자바 코드는 camelCase로 쓴다.
 - DTO는 `record`로 만든다. 엔티티를 응답으로 그대로 내보내지 않는다.
 - AI 호출은 `AiClient.predict(csvBytes)`만 쓴다.
+- 엔티티는 `BaseTimeEntity`를 상속한다 (`created_at`, `updated_at` 자동). 테이블 SQL에 두 컬럼을 넣는다.
+- S3는 `S3Client`를 주입받아 쓴다. 버킷 이름은 `storage.s3.bucket`. 접근 키는 쓰지 않는다.
+- API를 만들면 `/swagger-ui/index.html`에 자동으로 나온다. 컨트롤러에 `@Tag`, 메서드에 `@Operation(summary = "...")`를 붙인다. 프론트는 이 문서를 보고 연결한다.
+- 로그인 세션은 Redis에 저장된다. 로컬에서도 Redis가 떠 있어야 로그인이 된다.
 - 쓰기 요청(POST, PUT, PATCH, DELETE)에는 CSRF 토큰이 필요하다. 프론트는 `GET /api/auth/csrf`를 먼저 호출한다.
 - 로그인 API는 인증 성공 후 `securityContextRepository.saveContext(...)`로 세션에 저장한다.
 

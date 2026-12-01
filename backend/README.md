@@ -35,7 +35,7 @@ Spring Boot 서버. 로그인·권한, 업로드, 분석 결과 저장·조회, 
    cd backend
    ./gradlew bootRun      # Windows: .\gradlew.bat bootRun
    ```
-6. 확인: `http://127.0.0.1:8080/api/health` → `{"data":{"status":"ok"}}`
+6. 확인: `http://127.0.0.1:8080/api/health` → `{"data":{"status":"ok"}}`, API 문서는 `http://127.0.0.1:8080/swagger-ui/index.html`
 7. AI 서버가 필요하면 루트에서 `docker compose --profile ai up -d`를 실행한다.
 
 ## 자주 막히는 것
