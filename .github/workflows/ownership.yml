@@ -2,10 +2,11 @@ name: ownership
 
 # PR이 담당 영역 밖의 파일을 고쳤는지 검사한다. 규칙: .github/owners.json
 # 담당자가 PR을 승인하면 다시 돌아서 통과한다.
+# 브랜치 방향도 검사한다: main → develop 금지, main에는 develop만 머지.
 on:
   pull_request:
     branches: [develop, main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   pull_request_review:
     types: [submitted, dismissed]
 
@@ -17,6 +18,20 @@ jobs:
   ownership:
     runs-on: ubuntu-24.04
     steps:
+      - name: 브랜치 방향 검사
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ "$BASE_REF" = "develop" ] && [ "$HEAD_REF" = "main" ]; then
+            echo "::error::main → develop PR은 만들지 않는다. 이 PR은 닫아줘."
+            exit 1
+          fi
+          if [ "$BASE_REF" = "main" ] && [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::main에는 develop만 머지한다. PR의 base를 develop으로 바꿔줘."
+            exit 1
+          fi
+          echo "브랜치 방향 OK: $HEAD_REF → $BASE_REF"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
