@@ -19,7 +19,7 @@ MIN_JUDGE_HOURS = 1.0
 _PRESET = {
     "normal": ("normal", "NORMAL", 88.0, 0, 0.21),
     "warning": ("anomaly", "WARNING", 52.0, 90, 0.82),
-    "danger": ("anomaly", "DANGER", 18.0, 300, 1.80),
+    "danger": ("anomaly", "DANGER", 36.2, 300, 1.80),
 }
 _TOP_SENSORS = [
     {"sensor": "Oil_temperature", "share_pct": 41.2},
