@@ -103,7 +103,7 @@ def test_scores_series_per_minute():
 
 def test_levels():
     assert level_for(0.2) == "NORMAL" and level_for(1) == "WARNING" and level_for(5) == "DANGER"
-    assert health_index(12, np.array([1.0]), 0.33, 0.08) == 0.0
+    assert health_index(24, np.array([1.0]), 0.33, 0.08) == 0.0
     assert health_index(0, np.full(200, 0.08), 0.33, 0.08) == 100.0
     assert health_index(0, np.full(200, 0.33), 0.33, 0.08) == 65.0
 

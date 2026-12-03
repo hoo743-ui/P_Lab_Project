@@ -13,9 +13,9 @@ SENSORS = [
 ]
 REQUIRED = ["timestamp"] + SENSORS
 
-# 원본 측정 간격은 약 10초. 이 범위를 벗어나면 다른 데이터로 본다.
-MIN_INTERVAL_SEC = 1
-MAX_INTERVAL_SEC = 60
+# 원본 측정 간격은 약 10초. 모델은 60행(=10분)을 한 묶음으로 보므로 간격이 다르면 결과가 틀린다.
+MIN_INTERVAL_SEC = 8
+MAX_INTERVAL_SEC = 12
 
 
 class CsvError(Exception):
@@ -68,6 +68,6 @@ def check_csv(body: bytes) -> CsvInfo:
         raise CsvError("invalid_interval", "timestamp가 시간순이 아니거나 중복이 있습니다")
     interval = median(diffs)
     if not MIN_INTERVAL_SEC <= interval <= MAX_INTERVAL_SEC:
-        raise CsvError("invalid_interval", "측정 간격이 {:.0f}초입니다. 1~60초여야 합니다".format(interval))
+        raise CsvError("invalid_interval", "측정 간격이 {:.0f}초입니다. 약 10초(8~12초)여야 합니다".format(interval))
 
     return CsvInfo(start=times[0], end=times[-1], n_rows=len(times), interval_sec=interval)
