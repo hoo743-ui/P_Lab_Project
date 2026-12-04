@@ -7,7 +7,7 @@
       "paths": ["ai/"]
     },
     "front": {
-      "owners": [],
+      "owners": ["ssohyun0"],
       "paths": ["front/"]
     },
     "backend-a": {
