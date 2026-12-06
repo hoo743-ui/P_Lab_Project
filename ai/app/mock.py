@@ -9,7 +9,7 @@ import math
 from datetime import datetime, timedelta
 from typing import Optional
 
-from app.csv_check import CsvInfo
+from app.csv_check import ANALOG, CsvInfo
 
 SCENARIOS = ("normal", "warning", "danger", "unanalyzed")
 THRESHOLD = 0.33397
@@ -21,6 +21,9 @@ _PRESET = {
     "warning": ("anomaly", "WARNING", 52.0, 90, 0.82),
     "danger": ("anomaly", "DANGER", 36.2, 300, 1.80),
 }
+# 이상 구간에서 센서 임계값을 넘은 센서 (센서별 판정 예시)
+_ANOMALY_SENSORS = ["Oil_temperature", "Motor_current"]
+
 _TOP_SENSORS = [
     {"sensor": "Oil_temperature", "share_pct": 41.2},
     {"sensor": "Motor_current", "share_pct": 27.5},
@@ -56,9 +59,20 @@ def _unanalyzed(info: CsvInfo, reason: str, judged_hours: float) -> dict:
         "alarm_ratio": None,
         "peak_score": None,
         "events": [],
+        "sensors": [],
         "scores": None,
     })
     return result
+
+
+def _sensors(event_min: float) -> list:
+    """센서 7개 하루 판정. 이상 구간이 있으면 _ANOMALY_SENSORS가 구간 전체 동안 넘은 것으로 둔다."""
+    out = []
+    for name in ANALOG:
+        m = float(event_min) if name in _ANOMALY_SENSORS else 0.0
+        out.append({"sensor": name, "alarm_minutes": round(m, 1),
+                    "status": "ANOMALY" if m >= 30 else "NORMAL"})
+    return out
 
 
 def build_result(info: CsvInfo, scenario: Optional[str] = None) -> dict:
@@ -85,6 +99,7 @@ def build_result(info: CsvInfo, scenario: Optional[str] = None) -> dict:
             "peak_score": peak,
             "level": "DANGER" if minutes >= 180 else "WARNING",
             "top_sensors": _TOP_SENSORS,
+            "sensors": [{"sensor": n, "alarm_minutes": minutes} for n in _ANOMALY_SENSORS],
         })
 
     # 점수 시계열: 1분 간격. 평소 0.1 근처, 이상 구간에서는 임계값 위로 올라간다.
@@ -118,6 +133,7 @@ def build_result(info: CsvInfo, scenario: Optional[str] = None) -> dict:
         "alarm_ratio": round(alarm_hours / span_hours, 4) if span_hours else 0.0,
         "peak_score": max(values) if values else None,
         "events": events,
+        "sensors": _sensors(events[0]["alarm_minutes"] if events else 0),
         "scores": {"interval_sec": 60, "timestamps": timestamps, "values": values},
     })
     return result

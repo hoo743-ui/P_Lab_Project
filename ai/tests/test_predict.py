@@ -93,3 +93,21 @@ def test_without_mock_bundle_not_loaded(monkeypatch):
     res = client.post("/internal/predict", content=make_csv(), headers=CSV)
     assert res.status_code == 503
     assert res.json()["error"]["code"] == "bundle_not_loaded"
+
+
+
+def test_sensors_are_analog_only(mock_on):
+    res = client.post("/internal/predict", content=make_csv(), headers=CSV)
+    names = [x["sensor"] for x in res.json()["data"]["sensors"]]
+    assert names == SENSORS[:7]
+
+
+def test_analog_only_csv_passes(mock_on):
+    # 디지털 8개 열이 없어도 아날로그 7개만 있으면 통과
+    rows = [",".join(["timestamp"] + SENSORS[:7])]
+    for i in range(8640):
+        t = f"2020-06-05 {i // 360:02d}:{(i // 6) % 60:02d}:{(i % 6) * 10:02d}"
+        rows.append(t + "," + ",".join(["1.0"] * 7))
+    res = client.post("/internal/predict", content="\n".join(rows).encode(), headers=CSV)
+    assert res.status_code == 200
+    assert len(res.json()["data"]["sensors"]) == 7

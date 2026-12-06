@@ -47,6 +47,8 @@ class Bundle:
     normal_ref: float   # 건강 지수 100점 기준 (val 평활 점수 상위 0.1%)
     # (n, window, features) 정규화된 윈도우 → (n, features) 센서별 평균 제곱 오차
     errors: Callable[[np.ndarray], np.ndarray]
+    # 센서별 판정 임계값 (features 순서). sensor_thresholds.json이 없는 번들은 None → 센서별 판정 없음
+    sensor_thresholds: Optional[np.ndarray] = None
 
 
 def find_bundle_dir(root: str, version: Optional[str] = None) -> Path:
@@ -112,7 +114,22 @@ def read_meta(path: Path):
         gap_sec=float(config.get("gap_sec", 60)),
         threshold=float(thr["value"]),
         normal_ref=float(thr.get("val_q999", DEFAULT_NORMAL_REF)),
+        sensor_thresholds=_sensor_thresholds(path, features),
     )
+
+
+def _sensor_thresholds(path: Path, features: List[str]) -> Optional[np.ndarray]:
+    """sensor_thresholds.json: {"values": {센서: 값}}. 없으면 None (예전 번들)."""
+    if not (path / "sensor_thresholds.json").is_file():
+        return None
+    data = _read_json(path, "sensor_thresholds.json")
+    values = data.get("values")
+    if not isinstance(values, dict):
+        raise BundleError("sensor_thresholds.json의 values는 {센서: 값} 형식이어야 합니다")
+    missing = [f for f in features if f not in values]
+    if missing:
+        raise BundleError("sensor_thresholds.json에 센서가 없습니다: {}".format(missing))
+    return np.asarray([values[f] for f in features], dtype=np.float32)
 
 
 def _torch_errors(path: Path, config: dict, n_features: int, window: int):
