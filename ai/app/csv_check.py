@@ -4,14 +4,17 @@ import io
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from statistics import median
-from typing import List
+from typing import List, Optional
 
-# MetroPT-3 센서 15개 (모델 입력 순서)
+# MetroPT-3 센서 15개 (원본 열 순서). 앞 7개가 아날로그, 뒤 8개가 디지털
 SENSORS = [
     "TP2", "TP3", "H1", "DV_pressure", "Reservoirs", "Oil_temperature", "Motor_current",
     "COMP", "DV_eletric", "Towers", "MPG", "LPS", "Pressure_switch", "Oil_level", "Caudal_impulses",
 ]
-REQUIRED = ["timestamp"] + SENSORS
+ANALOG = SENSORS[:7]
+# 12/07 결정: 업로드 CSV와 모델 입력은 아날로그 7개 (디지털 열이 있어도 무시)
+# 실제 추론은 번들의 features를 필수 열로 쓴다
+REQUIRED = ["timestamp"] + ANALOG
 
 # 원본 측정 간격은 약 10초. 모델은 60행(=10분)을 한 묶음으로 보므로 간격이 다르면 결과가 틀린다.
 MIN_INTERVAL_SEC = 8
@@ -38,7 +41,9 @@ def _parse_time(value: str) -> datetime:
     return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
 
 
-def check_csv(body: bytes) -> CsvInfo:
+def check_csv(body: bytes, sensors: Optional[List[str]] = None) -> CsvInfo:
+    """sensors: 필수 센서 열. None이면 아날로그 7개."""
+    required = ["timestamp"] + list(sensors) if sensors else REQUIRED
     try:
         text = body.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -46,7 +51,7 @@ def check_csv(body: bytes) -> CsvInfo:
 
     reader = csv.reader(io.StringIO(text))
     header = [h.strip() for h in next(reader, [])]
-    missing = [c for c in REQUIRED if c not in header]
+    missing = [c for c in required if c not in header]
     if missing:
         raise CsvError("missing_columns", "필수 열이 없습니다: " + ", ".join(missing))
 

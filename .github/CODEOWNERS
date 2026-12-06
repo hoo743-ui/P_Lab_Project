@@ -14,7 +14,7 @@
 /ai/                                                 @hoo743-ui
 
 # 프론트
-/front/                                              @hoo743-ui
+/front/                                              @ssohyun0
 
 # 백엔드 공용 (두 백엔드 모두 리뷰)
 /backend/build.gradle                                @hoo743-ui

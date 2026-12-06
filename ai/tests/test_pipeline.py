@@ -125,3 +125,57 @@ def test_non_numeric_value(monkeypatch):
     from app.pipeline import InputError
     with pytest.raises(InputError):
         analyze(body, fake_bundle())
+
+
+# ---------- 센서별 판정 (아날로그 7개 번들 + sensor_thresholds) ----------
+
+def analog_bundle(threshold=0.33, sensor_thr=0.5):
+    def errors(windows):
+        return (windows ** 2).mean(axis=1).astype(np.float32)
+    return Bundle(version="test-a7", features=list(ANALOG), analog_idx=list(range(7)),
+                  mean=np.zeros(7, np.float32), std=np.ones(7, np.float32),
+                  window=60, interval_sec=10, gap_sec=60, threshold=threshold,
+                  normal_ref=0.08, errors=errors,
+                  sensor_thresholds=np.full(7, sensor_thr, np.float32))
+
+
+def test_sensor_judgment_marks_only_the_broken_sensor():
+    r = analyze(make_csv(anomaly=(10, 14)), analog_bundle())
+    assert r["level"] == "DANGER"
+    by = {s["sensor"]: s for s in r["sensors"]}
+    assert len(by) == 7
+    assert by["DV_pressure"]["status"] == "ANOMALY"
+    assert by["DV_pressure"]["alarm_minutes"] >= 180
+    assert all(s["status"] == "NORMAL" for n, s in by.items() if n != "DV_pressure")
+    assert r["events"][0]["sensors"][0]["sensor"] == "DV_pressure"
+
+
+def test_sensor_judgment_normal_day_all_normal():
+    r = analyze(make_csv(), analog_bundle())
+    assert r["level"] == "NORMAL"
+    assert [s["status"] for s in r["sensors"]] == ["NORMAL"] * 7
+
+
+def test_full_bundle_reports_only_analog_sensors():
+    b = fake_bundle()
+    b.sensor_thresholds = np.full(15, 0.5, np.float32)
+    r = analyze(make_csv(anomaly=(10, 14)), b)
+    assert [x["sensor"] for x in r["sensors"]] == ANALOG
+    assert {x["sensor"]: x["status"] for x in r["sensors"]}["DV_pressure"] == "ANOMALY"
+
+
+def test_old_bundle_has_no_sensor_judgment():
+    r = analyze(make_csv(anomaly=(10, 14)), fake_bundle())
+    assert r["sensors"] is None
+    assert "sensors" not in r["events"][0]
+
+
+def test_analog_only_csv_is_enough_for_analog_bundle():
+    t0 = datetime(2020, 6, 5)
+    rows = ["timestamp," + ",".join(ANALOG)]
+    rng = np.random.default_rng(1)
+    for i in range(8640):
+        rows.append((t0 + timedelta(seconds=10 * i)).strftime("%Y-%m-%d %H:%M:%S") + ","
+                    + ",".join(f"{v:.4f}" for v in rng.normal(0, 0.1, 7)))
+    r = analyze("\n".join(rows).encode(), analog_bundle())
+    assert r["level"] == "NORMAL" and len(r["sensors"]) == 7

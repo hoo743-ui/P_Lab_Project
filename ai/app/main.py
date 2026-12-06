@@ -85,8 +85,10 @@ async def predict(request: Request):
     if not body.strip():
         return error(400, "empty_body", "CSV가 비어 있습니다")
 
+    bundle = getattr(request.app.state, "bundle", None)
     try:
-        info = check_csv(body)
+        # 실제 추론은 번들이 쓰는 센서 열이 모두 있어야 한다
+        info = check_csv(body, None if mock_mode() or bundle is None else bundle.features)
     except CsvError as e:
         return error(400, e.code, e.message)
 
@@ -94,7 +96,6 @@ async def predict(request: Request):
         scenario = request.headers.get("x-mock-scenario") or os.getenv("AI_MOCK_SCENARIO", "warning")
         return {"data": mock.build_result(info, scenario.strip().lower())}
 
-    bundle = getattr(request.app.state, "bundle", None)
     if bundle is None:
         return error(503, "bundle_not_loaded", "모델 번들이 적재되지 않았습니다")
 

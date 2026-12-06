@@ -7,15 +7,21 @@
 5. 센서 고정 = 윈도우 60행 동안 아날로그 7개(정규화 값)가 행마다 1e-6 넘게 변한 적이 없음. 경보에서 뺀다.
 6. 경보 = 평활 점수 > 임계값 그리고 고정이 아님.
 7. 이벤트 = 경보 사이 간격 30분 이내면 한 묶음. 경보 10분 미만인 묶음은 버린다.
+8. 센서별 판정 (번들에 sensor_thresholds.json이 있을 때만):
+   센서별 오차도 4번처럼 1시간 중앙값으로 평활하고, 설비 경보 중에 그 센서의 평활 오차가
+   센서 임계값을 넘은 시간을 센다. 하루 30분 이상이면 그 센서는 ANOMALY.
+   설비 경보 밖에서는 세지 않으므로, 설비가 NORMAL인 날은 센서도 모두 NORMAL이다.
+   모델 입력은 15개 그대로 두고, 응답의 sensors에는 아날로그 7개만 넣는다 (화면·현장 판정 대상).
 """
 import io
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
 
 from app.bundle import Bundle
+from app.csv_check import ANALOG
 from app.levels import event_level, health_index, level_for
 
 SMOOTH_WINDOWS = 360
@@ -24,6 +30,7 @@ FROZEN_EPS = 1e-6
 EVENT_GAP_SEC = 30 * 60
 EVENT_MIN_MINUTES = 10.0
 ANOMALY_MINUTES = 30.0
+SENSOR_ANOMALY_MINUTES = 30.0
 TOP_K = 3
 
 
@@ -57,11 +64,14 @@ def _windows(arr: np.ndarray, w: int) -> np.ndarray:
     return np.ascontiguousarray(view.transpose(0, 2, 1))
 
 
-def analyze(body: bytes, bundle: Bundle) -> dict:
-    times, raw = load_frame(body, bundle.features)
+def score_frame(times: np.ndarray, raw: np.ndarray, bundle: Bundle, per_sensor: bool = False) -> Optional[dict]:
+    """연속 구간마다 윈도우 점수를 낸다. 윈도우가 하나도 없으면 None.
+
+    반환: t(윈도우 끝 시각), e(윈도우×센서 오차), fz(센서 고정), sm(평활 점수),
+          sms(센서별 평활 오차, per_sensor일 때만)
+    """
     n_points = len(times)
     w = bundle.window
-
     x = raw.copy()
     a = bundle.analog_idx
     x[:, a] = (x[:, a] - bundle.mean) / bundle.std
@@ -71,7 +81,7 @@ def analyze(body: bytes, bundle: Bundle) -> dict:
     cuts = np.where(gaps > bundle.gap_sec)[0] + 1
     bounds = np.split(np.arange(n_points), cuts)
 
-    end_times, scores, errs, frozen, smoothed = [], [], [], [], []
+    end_times, errs, frozen, smoothed, sensor_sm = [], [], [], [], []
     for idx in bounds:
         if len(idx) < w:
             continue
@@ -87,10 +97,28 @@ def analyze(body: bytes, bundle: Bundle) -> dict:
         sm = pd.Series(s).rolling(SMOOTH_WINDOWS, min_periods=SMOOTH_MIN).median().to_numpy()
 
         end_times.append(times[idx[0] + w - 1: idx[-1] + 1])
-        scores.append(s)
         errs.append(e)
         frozen.append(fz)
         smoothed.append(sm)
+        if per_sensor:
+            sensor_sm.append(pd.DataFrame(e).rolling(SMOOTH_WINDOWS, min_periods=SMOOTH_MIN).median().to_numpy())
+
+    if not errs:
+        return None
+    return {
+        "t": np.concatenate(end_times),
+        "e": np.concatenate(errs),
+        "fz": np.concatenate(frozen),
+        "sm": np.concatenate(smoothed),
+        "sms": np.concatenate(sensor_sm) if per_sensor else None,
+    }
+
+
+def analyze(body: bytes, bundle: Bundle) -> dict:
+    times, raw = load_frame(body, bundle.features)
+    n_points = len(times)
+    per_sensor = bundle.sensor_thresholds is not None
+    scored = score_frame(times, raw, bundle, per_sensor)
 
     base = {
         "bundle_version": bundle.version,
@@ -99,13 +127,10 @@ def analyze(body: bytes, bundle: Bundle) -> dict:
         "n_points": n_points,
         "threshold": bundle.threshold,
     }
-    if not scores:
+    if scored is None:
         return _unanalyzed(base, "insufficient_data", 0.0, 0.0)
 
-    t = np.concatenate(end_times)
-    e = np.concatenate(errs)
-    fz = np.concatenate(frozen)
-    sm = np.concatenate(smoothed)
+    t, e, fz, sm = scored["t"], scored["e"], scored["fz"], scored["sm"]
 
     judged = ~np.isnan(sm)
     usable = judged & ~fz
@@ -120,7 +145,13 @@ def analyze(body: bytes, bundle: Bundle) -> dict:
     if frozen_h >= judged_h / 2:
         return _unanalyzed(base, "sensor_frozen", judged_h, frozen_h)
 
-    events = _events(t, alarm, sm, e, bundle)
+    # 센서별 경보: 설비 경보 중에 그 센서의 평활 오차가 센서 임계값을 넘은 시점
+    s_alarm = None
+    if per_sensor:
+        with np.errstate(invalid="ignore"):
+            s_alarm = alarm[:, None] & (scored["sms"] > bundle.sensor_thresholds[None, :])
+
+    events = _events(t, alarm, sm, e, bundle, s_alarm)
     alarm_h = float(alarm.sum() * step_h)
     status = "anomaly" if alarm_h * 60 >= ANOMALY_MINUTES else "normal"
     peak = float(np.max(sm[usable])) if usable.any() else None
@@ -137,9 +168,20 @@ def analyze(body: bytes, bundle: Bundle) -> dict:
         "alarm_ratio": round(alarm_h / judged_h, 4) if judged_h else None,
         "peak_score": round(peak, 4) if peak is not None else None,
         "events": events,
+        "sensors": _sensor_results(s_alarm, bundle) if per_sensor else None,
         "scores": _minute_series(times[0], times[-1], t, np.where(judged, sm, np.nan)),
     })
     return base
+
+
+def _sensor_results(s_alarm: np.ndarray, bundle: Bundle) -> list:
+    """센서마다 하루 판정. 경보 시간이 30분 이상이면 ANOMALY."""
+    minutes = s_alarm.sum(axis=0) * bundle.interval_sec / 60
+    return [
+        {"sensor": name, "alarm_minutes": round(float(m), 1),
+         "status": "ANOMALY" if m >= SENSOR_ANOMALY_MINUTES else "NORMAL"}
+        for name, m in zip(bundle.features, minutes) if name in ANALOG
+    ]
 
 
 def _unanalyzed(base: dict, reason: str, judged_h: float, frozen_h: float) -> dict:
@@ -155,12 +197,13 @@ def _unanalyzed(base: dict, reason: str, judged_h: float, frozen_h: float) -> di
         "alarm_ratio": None,
         "peak_score": None,
         "events": [],
+        "sensors": [],
         "scores": None,
     })
     return base
 
 
-def _events(t, alarm, sm, e, bundle: Bundle) -> list:
+def _events(t, alarm, sm, e, bundle: Bundle, s_alarm: Optional[np.ndarray] = None) -> list:
     idx = np.where(alarm)[0]
     if len(idx) == 0:
         return []
@@ -174,17 +217,26 @@ def _events(t, alarm, sm, e, bundle: Bundle) -> list:
         sensor_err = e[group].sum(axis=0)
         total = float(sensor_err.sum()) or 1.0
         order = np.argsort(-sensor_err)[:TOP_K]
-        events.append({
+        ev = {
             "start": _iso(t[group[0]]),
             "end": _iso(t[group[-1]]),
             "alarm_minutes": round(minutes, 1),
             "peak_score": round(float(sm[group].max()), 4),
             "level": event_level(minutes),
+            # 화면에서는 쓰지 않음. 백엔드 AiPredictResult 호환용으로 유지
             "top_sensors": [
                 {"sensor": bundle.features[i], "share_pct": round(float(sensor_err[i]) / total * 100, 1)}
                 for i in order
             ],
-        })
+        }
+        if s_alarm is not None:
+            # 이 구간에서 센서 임계값을 넘은 센서 (경보 분이 큰 순)
+            m = s_alarm[group].sum(axis=0) * bundle.interval_sec / 60
+            ev["sensors"] = [
+                {"sensor": bundle.features[i], "alarm_minutes": round(float(m[i]), 1)}
+                for i in np.argsort(-m) if m[i] > 0 and bundle.features[i] in ANALOG
+            ]
+        events.append(ev)
     return events
 
 
