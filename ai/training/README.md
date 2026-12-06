@@ -14,7 +14,19 @@
 | 3 | `train.py` | `processed/` | `bundles/<버전>/model.pt` | GPU 서버 | 서버 복구 후 업로드 |
 | 4 | `calibrate.py` | 번들, `processed/` | `threshold.json`, `config.json`, `metrics.json`, `.tar.gz` | GPU 서버 | 서버 복구 후 업로드 |
 | 5 | `evaluate.py` | 번들, `processed*/` | `reports/` | 로컬 PC | 예정 |
-| 6 | `check_bounds.py` | `reports/daily.csv` | 등급 경계 검증표 | 로컬 PC | 예정 |
+| 6 | `check_bounds.py` | `reports/daily.csv` | 등급 경계 검증표 | 로컬 PC | 있음 |
+
+## 아날로그 7개 번들 (12/07 결정: 업로드 CSV와 모델 입력에서 디지털 제외)
+
+| 순서 | 파일 | 입력 | 출력 | 실행 위치 |
+|---|---|---|---|---|
+| A1 | `make_a7.py` | `processed/` | `processed_a7/` (X 열 15 → 7) | GPU 서버 |
+| A2 | `train.py`, `calibrate.py` 복사본 (`D = "processed_a7"`, calibrate의 출력용 `cols`에서 COMP 제외) | `processed_a7/` | 7개 번들 | GPU 서버 |
+| A3 | `sensor_thresholds.py` | 원본 CSV(val 04-01~04-10), 번들 | `sensor_thresholds.json` + `.tar.gz` 다시 묶기 | 로컬 PC |
+| A4 | `daily_eval.py` | 원본 CSV, 번들 | `daily.csv` (+ 고장일 이상 센서) | 로컬 PC |
+| A5 | `check_bounds.py` | A4의 `daily.csv` | 등급 경계 검증표 | 로컬 PC |
+
+센서별 판정: 센서 오차도 1시간 중앙값으로 평활하고, 설비 경보 중에 센서 임계값(val 상위 0.1%)을 넘은 시간이 하루 30분 이상이면 그 센서를 ANOMALY로 둔다. 번들에 `sensor_thresholds.json`이 없으면 응답의 `sensors`는 null이다.
 
 전처리 결과 파일: `X.npy`, `label.npy`, `timestamp.npy`, `starts_{train,val,test}.npy`, `y_test.npy`, `meta.json`.
 
