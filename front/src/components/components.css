@@ -18,7 +18,8 @@
 .ui-header .tabs span { padding: 6px 16px; border-radius: 999px; font-size: 14.08px; line-height: 22.528px; white-space: nowrap; }
 .ui-header .tabs b { padding: 6px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14.08px; line-height: 22.528px; white-space: nowrap; }
 .ui-header .user { display: flex; align-items: center; gap: 10px; }
-.ui-header .role { padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--sub); font-size: 12.8px; line-height: 20.48px; white-space: nowrap; }
+.ui-header .role { display: inline-flex; align-items: center; height: 36px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; background: #fff; color: var(--sub); font-size: 12.8px; line-height: 20.48px; white-space: nowrap; }
+.ui-header .user .ui-btn { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 .ui-header .avatar { width: 36px; height: 36px; border-radius: 18px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13.6px; }
 
 .ui-title { font-family: 'Noto Sans KR', sans-serif; color: var(--ink); padding: 4px 4px 0; }
