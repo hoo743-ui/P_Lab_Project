@@ -98,7 +98,7 @@ def test_without_mock_bundle_not_loaded(monkeypatch):
 
 def test_sensors_are_analog_only(mock_on):
     res = client.post("/internal/predict", content=make_csv(), headers=CSV)
-    names = [x["sensor"] for x in res.json()["data"]["sensors"]]
+    names = [x["sensor"] for x in res.json()["data"]["sensor_results"]]
     assert names == SENSORS[:7]
 
 
@@ -110,4 +110,12 @@ def test_analog_only_csv_passes(mock_on):
         rows.append(t + "," + ",".join(["1.0"] * 7))
     res = client.post("/internal/predict", content="\n".join(rows).encode(), headers=CSV)
     assert res.status_code == 200
-    assert len(res.json()["data"]["sensors"]) == 7
+    assert len(res.json()["data"]["sensor_results"]) == 7
+
+
+def test_unanalyzed_sensor_results_carry_reason(mock_on):
+    res = client.post("/internal/predict", content=make_csv(), headers={**CSV, "X-Mock-Scenario": "unanalyzed"})
+    rows = res.json()["data"]["sensor_results"]
+    assert [x["sensor"] for x in rows] == SENSORS[:7]
+    assert {x["status"] for x in rows} == {"unanalyzed"}
+    assert {x["failure_reason"] for x in rows} == {"sensor_frozen"}
