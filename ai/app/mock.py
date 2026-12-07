@@ -59,7 +59,8 @@ def _unanalyzed(info: CsvInfo, reason: str, judged_hours: float) -> dict:
         "alarm_ratio": None,
         "peak_score": None,
         "events": [],
-        "sensors": [],
+        "sensor_results": [{"sensor": n, "status": "unanalyzed", "alarm_minutes": None,
+                            "failure_reason": reason} for n in ANALOG],
         "scores": None,
     })
     return result
@@ -70,8 +71,8 @@ def _sensors(event_min: float) -> list:
     out = []
     for name in ANALOG:
         m = float(event_min) if name in _ANOMALY_SENSORS else 0.0
-        out.append({"sensor": name, "alarm_minutes": round(m, 1),
-                    "status": "ANOMALY" if m >= 30 else "NORMAL"})
+        out.append({"sensor": name, "status": "anomaly" if m >= 30 else "normal",
+                    "alarm_minutes": round(m, 1), "failure_reason": None})
     return out
 
 
@@ -133,7 +134,7 @@ def build_result(info: CsvInfo, scenario: Optional[str] = None) -> dict:
         "alarm_ratio": round(alarm_hours / span_hours, 4) if span_hours else 0.0,
         "peak_score": max(values) if values else None,
         "events": events,
-        "sensors": _sensors(events[0]["alarm_minutes"] if events else 0),
+        "sensor_results": _sensors(events[0]["alarm_minutes"] if events else 0),
         "scores": {"interval_sec": 60, "timestamps": timestamps, "values": values},
     })
     return result

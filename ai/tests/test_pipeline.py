@@ -142,31 +142,31 @@ def analog_bundle(threshold=0.33, sensor_thr=0.5):
 def test_sensor_judgment_marks_only_the_broken_sensor():
     r = analyze(make_csv(anomaly=(10, 14)), analog_bundle())
     assert r["level"] == "DANGER"
-    by = {s["sensor"]: s for s in r["sensors"]}
+    by = {s["sensor"]: s for s in r["sensor_results"]}
     assert len(by) == 7
-    assert by["DV_pressure"]["status"] == "ANOMALY"
+    assert by["DV_pressure"]["status"] == "anomaly"
     assert by["DV_pressure"]["alarm_minutes"] >= 180
-    assert all(s["status"] == "NORMAL" for n, s in by.items() if n != "DV_pressure")
+    assert all(s["status"] == "normal" for n, s in by.items() if n != "DV_pressure")
     assert r["events"][0]["sensors"][0]["sensor"] == "DV_pressure"
 
 
 def test_sensor_judgment_normal_day_all_normal():
     r = analyze(make_csv(), analog_bundle())
     assert r["level"] == "NORMAL"
-    assert [s["status"] for s in r["sensors"]] == ["NORMAL"] * 7
+    assert [s["status"] for s in r["sensor_results"]] == ["normal"] * 7
 
 
 def test_full_bundle_reports_only_analog_sensors():
     b = fake_bundle()
     b.sensor_thresholds = np.full(15, 0.5, np.float32)
     r = analyze(make_csv(anomaly=(10, 14)), b)
-    assert [x["sensor"] for x in r["sensors"]] == ANALOG
-    assert {x["sensor"]: x["status"] for x in r["sensors"]}["DV_pressure"] == "ANOMALY"
+    assert [x["sensor"] for x in r["sensor_results"]] == ANALOG
+    assert {x["sensor"]: x["status"] for x in r["sensor_results"]}["DV_pressure"] == "anomaly"
 
 
 def test_old_bundle_has_no_sensor_judgment():
     r = analyze(make_csv(anomaly=(10, 14)), fake_bundle())
-    assert r["sensors"] is None
+    assert r["sensor_results"] is None
     assert "sensors" not in r["events"][0]
 
 
@@ -178,4 +178,4 @@ def test_analog_only_csv_is_enough_for_analog_bundle():
         rows.append((t0 + timedelta(seconds=10 * i)).strftime("%Y-%m-%d %H:%M:%S") + ","
                     + ",".join(f"{v:.4f}" for v in rng.normal(0, 0.1, 7)))
     r = analyze("\n".join(rows).encode(), analog_bundle())
-    assert r["level"] == "NORMAL" and len(r["sensors"]) == 7
+    assert r["level"] == "NORMAL" and len(r["sensor_results"]) == 7
