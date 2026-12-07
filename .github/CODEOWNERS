@@ -1,5 +1,5 @@
 # 파일별 리뷰 담당. PR에 해당 파일이 있으면 자동으로 리뷰 요청이 간다.
-# 아래쪽 줄이 우선한다. 팀원 합류 후 @hoo743-ui 를 실제 아이디로 바꾼다.
+# 아래쪽 줄이 우선한다. 담당자 없이 경로만 쓴 줄은 코드 오너 없음(누구나).
 
 # 기본
 *                                                    @hoo743-ui
@@ -16,25 +16,35 @@
 # 프론트
 /front/                                              @ssohyun0
 
+# 문서 (누구나)
+/docs/
+/README.md
+/CONTRIBUTING.md
+
 # 백엔드 공용 (두 백엔드 모두 리뷰)
-/backend/build.gradle                                @hoo743-ui
-/backend/src/main/resources/                         @hoo743-ui
-/backend/src/main/java/com/plab/backend/global/      @hoo743-ui
+/backend/                                            @hayeon @Yumi
 
-# 백엔드 A: user, equipment, judgment, inspection
-/backend/src/main/java/com/plab/backend/user/        @hoo743-ui
-/backend/src/main/java/com/plab/backend/equipment/   @hoo743-ui
-/backend/src/main/java/com/plab/backend/judgment/    @hoo743-ui
-/backend/src/main/java/com/plab/backend/inspection/  @hoo743-ui
-/backend/src/main/resources/db/migration/user/       @hoo743-ui
-/backend/src/main/resources/db/migration/equipment/  @hoo743-ui
-/backend/src/main/resources/db/migration/judgment/   @hoo743-ui
-/backend/src/main/resources/db/migration/inspection/ @hoo743-ui
+# 백엔드 A (김하연): user 회원·로그인, equipment 설비, judgment 판정, inspection 점검
+/backend/src/main/java/com/plab/backend/user/        @hayeon
+/backend/src/main/java/com/plab/backend/equipment/   @hayeon
+/backend/src/main/java/com/plab/backend/judgment/    @hayeon
+/backend/src/main/java/com/plab/backend/inspection/  @hayeon
+/backend/src/test/java/com/plab/backend/user/        @hayeon
+/backend/src/test/java/com/plab/backend/equipment/   @hayeon
+/backend/src/test/java/com/plab/backend/judgment/    @hayeon
+/backend/src/test/java/com/plab/backend/inspection/  @hayeon
+/backend/src/main/resources/db/migration/user/       @hayeon
+/backend/src/main/resources/db/migration/equipment/  @hayeon
+/backend/src/main/resources/db/migration/judgment/   @hayeon
+/backend/src/main/resources/db/migration/inspection/ @hayeon
 
-# 백엔드 B: upload, analysis, dashboard
-/backend/src/main/java/com/plab/backend/upload/      @hoo743-ui
-/backend/src/main/java/com/plab/backend/analysis/    @hoo743-ui
-/backend/src/main/java/com/plab/backend/dashboard/   @hoo743-ui
-/backend/src/main/resources/db/migration/upload/     @hoo743-ui
-/backend/src/main/resources/db/migration/analysis/   @hoo743-ui
-/backend/src/main/resources/db/migration/dashboard/  @hoo743-ui
+# 백엔드 B (허유미): upload CSV 업로드, analysis 분석 요청·결과, dashboard 대시보드
+/backend/src/main/java/com/plab/backend/upload/      @Yumi
+/backend/src/main/java/com/plab/backend/analysis/    @Yumi
+/backend/src/main/java/com/plab/backend/dashboard/   @Yumi
+/backend/src/test/java/com/plab/backend/upload/      @Yumi
+/backend/src/test/java/com/plab/backend/analysis/    @Yumi
+/backend/src/test/java/com/plab/backend/dashboard/   @Yumi
+/backend/src/main/resources/db/migration/upload/     @Yumi
+/backend/src/main/resources/db/migration/analysis/   @Yumi
+/backend/src/main/resources/db/migration/dashboard/  @Yumi
