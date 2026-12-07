@@ -22,7 +22,7 @@
 /CONTRIBUTING.md
 
 # 백엔드 공용 (두 백엔드 모두 리뷰)
-/backend/                                            @Ssun-shine @Yumi
+/backend/                                            @Ssun-shine @Yumi2003h
 
 # 백엔드 A (김하연): user 회원·로그인, equipment 설비, judgment 판정, inspection 점검
 /backend/src/main/java/com/plab/backend/user/        @Ssun-shine
@@ -39,12 +39,12 @@
 /backend/src/main/resources/db/migration/inspection/ @Ssun-shine
 
 # 백엔드 B (허유미): upload CSV 업로드, analysis 분석 요청·결과, dashboard 대시보드
-/backend/src/main/java/com/plab/backend/upload/      @Yumi
-/backend/src/main/java/com/plab/backend/analysis/    @Yumi
-/backend/src/main/java/com/plab/backend/dashboard/   @Yumi
-/backend/src/test/java/com/plab/backend/upload/      @Yumi
-/backend/src/test/java/com/plab/backend/analysis/    @Yumi
-/backend/src/test/java/com/plab/backend/dashboard/   @Yumi
-/backend/src/main/resources/db/migration/upload/     @Yumi
-/backend/src/main/resources/db/migration/analysis/   @Yumi
-/backend/src/main/resources/db/migration/dashboard/  @Yumi
+/backend/src/main/java/com/plab/backend/upload/      @Yumi2003h
+/backend/src/main/java/com/plab/backend/analysis/    @Yumi2003h
+/backend/src/main/java/com/plab/backend/dashboard/   @Yumi2003h
+/backend/src/test/java/com/plab/backend/upload/      @Yumi2003h
+/backend/src/test/java/com/plab/backend/analysis/    @Yumi2003h
+/backend/src/test/java/com/plab/backend/dashboard/   @Yumi2003h
+/backend/src/main/resources/db/migration/upload/     @Yumi2003h
+/backend/src/main/resources/db/migration/analysis/   @Yumi2003h
+/backend/src/main/resources/db/migration/dashboard/  @Yumi2003h
