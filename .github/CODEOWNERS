@@ -22,21 +22,21 @@
 /CONTRIBUTING.md
 
 # 백엔드 공용 (두 백엔드 모두 리뷰)
-/backend/                                            @hayeon @Yumi
+/backend/                                            @Ssun-shine @Yumi
 
 # 백엔드 A (김하연): user 회원·로그인, equipment 설비, judgment 판정, inspection 점검
-/backend/src/main/java/com/plab/backend/user/        @hayeon
-/backend/src/main/java/com/plab/backend/equipment/   @hayeon
-/backend/src/main/java/com/plab/backend/judgment/    @hayeon
-/backend/src/main/java/com/plab/backend/inspection/  @hayeon
-/backend/src/test/java/com/plab/backend/user/        @hayeon
-/backend/src/test/java/com/plab/backend/equipment/   @hayeon
-/backend/src/test/java/com/plab/backend/judgment/    @hayeon
-/backend/src/test/java/com/plab/backend/inspection/  @hayeon
-/backend/src/main/resources/db/migration/user/       @hayeon
-/backend/src/main/resources/db/migration/equipment/  @hayeon
-/backend/src/main/resources/db/migration/judgment/   @hayeon
-/backend/src/main/resources/db/migration/inspection/ @hayeon
+/backend/src/main/java/com/plab/backend/user/        @Ssun-shine
+/backend/src/main/java/com/plab/backend/equipment/   @Ssun-shine
+/backend/src/main/java/com/plab/backend/judgment/    @Ssun-shine
+/backend/src/main/java/com/plab/backend/inspection/  @Ssun-shine
+/backend/src/test/java/com/plab/backend/user/        @Ssun-shine
+/backend/src/test/java/com/plab/backend/equipment/   @Ssun-shine
+/backend/src/test/java/com/plab/backend/judgment/    @Ssun-shine
+/backend/src/test/java/com/plab/backend/inspection/  @Ssun-shine
+/backend/src/main/resources/db/migration/user/       @Ssun-shine
+/backend/src/main/resources/db/migration/equipment/  @Ssun-shine
+/backend/src/main/resources/db/migration/judgment/   @Ssun-shine
+/backend/src/main/resources/db/migration/inspection/ @Ssun-shine
 
 # 백엔드 B (허유미): upload CSV 업로드, analysis 분석 요청·결과, dashboard 대시보드
 /backend/src/main/java/com/plab/backend/upload/      @Yumi

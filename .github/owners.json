@@ -22,7 +22,7 @@
     },
     "backend-a": {
       "owners": [
-        "hayeon"
+        "Ssun-shine"
       ],
       "paths": [
         "backend/src/main/java/com/plab/backend/user/",
@@ -57,7 +57,7 @@
     },
     "backend-shared": {
       "owners": [
-        "hayeon",
+        "Ssun-shine",
         "Yumi"
       ],
       "paths": [
