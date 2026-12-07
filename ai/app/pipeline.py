@@ -11,7 +11,7 @@
    센서별 오차도 4번처럼 1시간 중앙값으로 평활하고, 설비 경보 중에 그 센서의 평활 오차가
    센서 임계값을 넘은 시간을 센다. 하루 30분 이상이면 그 센서는 ANOMALY.
    설비 경보 밖에서는 세지 않으므로, 설비가 NORMAL인 날은 센서도 모두 NORMAL이다.
-   모델 입력은 15개 그대로 두고, 응답의 sensors에는 아날로그 7개만 넣는다 (화면·현장 판정 대상).
+   모델 입력은 15개 그대로 두고, 응답의 sensor_results에는 아날로그 7개만 넣는다 (화면·현장 판정 대상).
 """
 import io
 from datetime import datetime, timezone
@@ -168,20 +168,28 @@ def analyze(body: bytes, bundle: Bundle) -> dict:
         "alarm_ratio": round(alarm_h / judged_h, 4) if judged_h else None,
         "peak_score": round(peak, 4) if peak is not None else None,
         "events": events,
-        "sensors": _sensor_results(s_alarm, bundle) if per_sensor else None,
+        "sensor_results": _sensor_results(s_alarm, bundle) if per_sensor else None,
         "scores": _minute_series(times[0], times[-1], t, np.where(judged, sm, np.nan)),
     })
     return base
 
 
 def _sensor_results(s_alarm: np.ndarray, bundle: Bundle) -> list:
-    """센서마다 하루 판정. 경보 시간이 30분 이상이면 ANOMALY."""
+    """센서마다 하루 판정. 경보 시간이 30분 이상이면 anomaly. 백엔드 sensor_results 형식."""
     minutes = s_alarm.sum(axis=0) * bundle.interval_sec / 60
     return [
-        {"sensor": name, "alarm_minutes": round(float(m), 1),
-         "status": "ANOMALY" if m >= SENSOR_ANOMALY_MINUTES else "NORMAL"}
+        {"sensor": name,
+         "status": "anomaly" if m >= SENSOR_ANOMALY_MINUTES else "normal",
+         "alarm_minutes": round(float(m), 1),
+         "failure_reason": None}
         for name, m in zip(bundle.features, minutes) if name in ANALOG
     ]
+
+
+def _unanalyzed_sensors(reason: str) -> list:
+    """설비가 분석 불가인 날: 센서 7개 모두 unanalyzed, 사유는 설비 사유와 같다."""
+    return [{"sensor": name, "status": "unanalyzed", "alarm_minutes": None, "failure_reason": reason}
+            for name in ANALOG]
 
 
 def _unanalyzed(base: dict, reason: str, judged_h: float, frozen_h: float) -> dict:
@@ -197,7 +205,7 @@ def _unanalyzed(base: dict, reason: str, judged_h: float, frozen_h: float) -> di
         "alarm_ratio": None,
         "peak_score": None,
         "events": [],
-        "sensors": [],
+        "sensor_results": _unanalyzed_sensors(reason),
         "scores": None,
     })
     return base
