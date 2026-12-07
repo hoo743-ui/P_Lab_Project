@@ -1,0 +1,55 @@
+/* 값은 Figma 수정(12/06) "02-a 사용자 홈 (분석 전 · 설비 토글)"(309:40)에서 가져왔다. */
+.home { min-height: 100vh; background: var(--page); font-family: 'Noto Sans KR', sans-serif; color: var(--ink); }
+.home main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; }
+.home h2 { margin: 0; font-weight: 600; }
+.home h2 span { font-weight: 400; font-size: 13.12px; line-height: 16.4px; color: var(--sub); }
+.home .ui-card { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+.todo h2, .records h2 { display: flex; align-items: baseline; justify-content: space-between; font-size: 17.28px; line-height: 21.6px; letter-spacing: -.3456px; }
+.todo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.todo-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; border-radius: 16px; background: #f4f5f8; }
+.todo-item.alert { background: #f6dde2; }
+.todo-item h3 { margin: 0; font-weight: 600; font-size: 16px; line-height: 20px; }
+.todo-item.alert h3 { color: #b10c2a; }
+.todo-item p { margin: 0; font-size: 13.76px; line-height: 22.016px; color: var(--sub); }
+
+.summary { display: grid; grid-template-columns: 389fr 338fr 372fr; gap: 20px; }
+.home-hero { position: relative; overflow: hidden; min-height: 360px; box-sizing: border-box; padding: 26px; border-radius: 24px; background: var(--brand); color: #fff; display: flex; flex-direction: column; align-items: flex-start; }
+.home-hero::before, .home-hero::after { content: ''; position: absolute; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; }
+.home-hero::before { width: 302px; height: 302px; left: 207px; top: -150px; }
+.home-hero::after { width: 422px; height: 422px; left: 177px; top: -170px; }
+.home-hero > * { position: relative; z-index: 1; }
+.home-hero .home-chip { padding: 3px 12px; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; font-size: 12.8px; line-height: 20.48px; }
+.home-hero h2 { margin: 30px 0 0; max-width: 312px; font-weight: 500; font-size: 30.4px; line-height: 38px; letter-spacing: -.912px; text-wrap: balance; }
+.home-hero p { margin: 10px 0 0; max-width: 320px; opacity: .9; font-size: 14.4px; line-height: 23.04px; }
+.home-hero .ui-btn { margin-top: auto; border-color: #fff; }
+
+.stat-head { display: flex; align-items: center; justify-content: space-between; }
+.stat-head h2 { font-size: 16.32px; line-height: 20.4px; }
+.pill { padding: 4px 12px; border-radius: 999px; background: #f4f5f8; font-size: 12.8px; line-height: 20.48px; color: var(--sub); white-space: nowrap; }
+.big { font-weight: 500; font-size: 46.4px; line-height: 46.4px; letter-spacing: -1.856px; }
+.big small { font-size: 17.6px; letter-spacing: 0; color: var(--sub); }
+.bars { display: flex; gap: 3px; }
+.bars i { flex: 1; height: 6px; border-radius: 3px; background: #dfe2ea; }
+.counts { display: flex; justify-content: space-between; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.stat p { margin: 0; font-size: 13.44px; line-height: 21.504px; }
+.eq-label { padding-top: 4px; font-size: 12.16px; line-height: 19.456px; color: var(--sub); }
+.eq-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: -10px; }
+.eq-chips span { padding: 6px 8px; border-radius: 8px; background: #f4f5f8; font-size: 11.52px; line-height: 18.432px; color: var(--sub); }
+
+.eq-toggle { align-self: flex-start; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #eceef3; }
+.eq-toggle button { width: 90px; padding: 6px 16px; border: 0; border-radius: 999px; background: none; font: 400 14.08px/22.528px 'Noto Sans KR', sans-serif; color: #3e5893; cursor: pointer; }
+.eq-toggle button.on { background: var(--ink); color: #fff; }
+
+.records .row { display: grid; grid-template-columns: 190px 1fr 96px; gap: 16px; align-items: center; padding: 12px 8px; margin: 0 -8px; border-top: 1px solid #e1e3e9; border-radius: 12px; }
+.records .row.head { border: 0; padding: 0 8px 8px; font-size: 12.16px; line-height: 19.456px; color: var(--sub); }
+.records .row b { display: block; font-weight: 600; font-size: 15px; line-height: 24px; }
+.records .row small { font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.records .row img { width: 100%; height: 42px; display: block; }
+.records .state { text-align: right; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.records .head .state { font-size: 12.16px; }
+.hours { display: flex; justify-content: space-between; font-size: 12.48px; line-height: 19.968px; }
+.group { padding: 13px 0 6px; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.group b { margin-right: 6px; font-weight: 600; font-size: 13.44px; color: var(--ink); }
+.home .ui-title p { max-width: none; }
+.table { display: flex; flex-direction: column; }
