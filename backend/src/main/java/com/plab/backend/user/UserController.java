@@ -20,6 +20,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -71,5 +72,11 @@ public class UserController {
         CSRF_TOKENS.saveToken(null, servletRequest, servletResponse);
 
         return ApiResponse.of(result);
+    }
+
+    @Operation(summary = "현재 로그인한 사용자 정보 조회")
+    @GetMapping("/me")
+    public ApiResponse<LoginResponse> me(Principal principal) {
+        return ApiResponse.of(userService.me(principal.getName()));
     }
 }

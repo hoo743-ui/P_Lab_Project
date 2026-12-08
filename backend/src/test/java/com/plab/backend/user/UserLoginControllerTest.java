@@ -44,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 class UserLoginControllerTest {
 
     private static final String LOGIN = "/api/auth/login";
+    private static final String ME = "/api/auth/me";
     private static final String PROTECTED = "/api/test/login-session";
     private static final String ADMIN = "/api/admin/test/login-session";
     private static final String CSRF_COOKIE = "XSRF-TOKEN";
@@ -66,7 +67,7 @@ class UserLoginControllerTest {
 
     @ParameterizedTest
     @EnumSource(User.Role.class)
-    void loginSessionCookieAuthenticatesTheNextHttpRequest(User.Role role) throws Exception {
+    void loginSessionCookieReturnsCurrentUser(User.Role role) throws Exception {
         LoginRequest account = createAccount(role);
         CookieManager cookies = new CookieManager();
         try (HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
@@ -84,12 +85,23 @@ class UserLoginControllerTest {
             assertThat(login.headers().allValues("Set-Cookie"))
                     .anyMatch(value -> value.startsWith("JSESSIONID=") && value.contains("HttpOnly"));
 
-            var protectedResponse = client.send(HttpRequest.newBuilder(uri(PROTECTED)).GET().build(),
+            var me = client.send(HttpRequest.newBuilder(uri(ME)).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
-            assertThat(protectedResponse.statusCode()).isEqualTo(200);
-            assertThat(objectMapper.readTree(protectedResponse.body()).get("email").asText())
-                    .isEqualTo(account.email());
+            assertThat(me.statusCode()).isEqualTo(200);
+            var user = objectMapper.readTree(me.body()).at("/data/user");
+            assertThat(user).isEqualTo(objectMapper.readTree(login.body()).at("/data/user"));
+            assertThat(user.size()).isEqualTo(5);
+            assertThat(user.path("email").asText()).isEqualTo(account.email());
+            assertThat(user.path("role").asText()).isEqualTo(role.name());
         }
+    }
+
+    @Test
+    void currentUserWithoutSessionReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get(ME))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("unauthorized"))
+                .andExpect(jsonPath("$.error.fields").doesNotExist());
     }
 
     @ParameterizedTest
