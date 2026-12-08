@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { logout, ROLE_LABEL } from '../api/auth'
+import { useAuthUser } from '../components/RequireAuth'
 import AppHeader from '../components/AppHeader'
 import PageTitle from '../components/PageTitle'
 import Button from '../components/Button'
@@ -33,8 +36,9 @@ function dates(date: string) {
 
 // 분석 전 상태의 현장 사용자 메인. 분석·정비 기록 화면이 생기면 버튼 onClick을 연결한다.
 export default function Dashboard() {
+  const navigate = useNavigate()
   const [eq, setEq] = useState(EQUIPMENTS[0])
-  const role = sessionStorage.getItem('role') ?? '현장 사용자'
+  const user = useAuthUser()
   const { data, error } = useFieldDashboard()
 
   if (error) return <div className="home"><p style={{ padding: 40 }}>대시보드를 불러오지 못했습니다. {error}</p></div>
@@ -44,7 +48,7 @@ export default function Dashboard() {
 
   return (
     <div className="home">
-      <AppHeader date={date} record={`${record} 운행 기록`} role={role} initial="김" onLogout={() => (location.hash = '#login')} />
+      <AppHeader date={date} record={`${record} 운행 기록`} role={ROLE_LABEL[user.role]} initial={user.name.slice(0, 1)} onLogout={() => logout().finally(() => navigate('/login'))} />
       <main>
         <PageTitle title="오늘의 아침 리포트" description="파일을 올려 분석하면 아래에 설비 3대(1호기·2호기·3호기)의 센서 7개씩 하루 기록과 이상 구간이 표시됩니다." />
 

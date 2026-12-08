@@ -1,18 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { Route, Routes, useNavigate } from 'react-router'
+import { setUnauthorizedHandler } from './api/client'
 import Landing from './landing/Landing'
 import Login from './login/Login'
 import Dashboard from './dashboard/Dashboard'
+import RequireAuth from './components/RequireAuth'
 
-// 라우터 없이 해시로 화면을 바꾼다. Landing의 "#login" 링크가 그대로 로그인 화면으로 이어진다.
-// shortcut: 화면이 늘어나면 react-router 도입
 export default function App() {
-  const [hash, setHash] = useState(location.hash)
+  const navigate = useNavigate()
+  // 세션이 만료돼 401이 오면 로그인 화면으로 보낸다. 로그인 화면에서 난 401(비밀번호 오류 등)은 그대로 둔다.
   useEffect(() => {
-    const on = () => setHash(location.hash)
-    addEventListener('hashchange', on)
-    return () => removeEventListener('hashchange', on)
-  }, [])
-  if (hash === '#login') return <Login />
-  if (hash === '#dashboard') return <Dashboard />
-  return <Landing />
+    setUnauthorizedHandler(() => {
+      if (location.pathname !== '/login') navigate('/login', { replace: true })
+    })
+  }, [navigate])
+
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+    </Routes>
+  )
 }
