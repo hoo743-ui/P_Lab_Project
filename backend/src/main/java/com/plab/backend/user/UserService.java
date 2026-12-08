@@ -1,0 +1,56 @@
+package com.plab.backend.user;
+
+import com.plab.backend.global.exception.BusinessException;
+import com.plab.backend.global.exception.CommonErrorCode;
+import com.plab.backend.user.dto.SignupRequest;
+import com.plab.backend.user.dto.SignupResponse;
+import java.nio.charset.StandardCharsets;
+import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private static final String EMAIL_UNIQUE_KEY = "uq_users_email";
+    private static final int BCRYPT_MAX_PASSWORD_BYTES = 72;
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Transactional
+    public SignupResponse signup(SignupRequest request) {
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "비밀번호는 UTF-8 기준 72바이트 이하여야 합니다");
+        }
+        if (userRepository.existsByEmail(request.email())) {
+            throw new BusinessException(UserErrorCode.EMAIL_DUPLICATED);
+        }
+
+        String passwordHash = passwordEncoder.encode(request.password());
+        User user = User.register(request.email(), passwordHash, request.name());
+        try {
+            // Flush here so a concurrent insert is handled before the transaction commits.
+            return SignupResponse.from(userRepository.saveAndFlush(user));
+        } catch (DataIntegrityViolationException exception) {
+            if (isEmailUniqueViolation(exception)) {
+                throw new BusinessException(UserErrorCode.EMAIL_DUPLICATED);
+            }
+            throw exception;
+        }
+    }
+
+    private static boolean isEmailUniqueViolation(DataIntegrityViolationException exception) {
+        for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation) {
+                String constraint = violation.getConstraintName();
+                return EMAIL_UNIQUE_KEY.equals(constraint) || ("users." + EMAIL_UNIQUE_KEY).equals(constraint);
+            }
+        }
+        return false;
+    }
+}
