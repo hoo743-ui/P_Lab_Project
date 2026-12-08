@@ -7,6 +7,10 @@ import com.plab.backend.user.dto.LoginResponse;
 import com.plab.backend.user.dto.SignupRequest;
 import com.plab.backend.user.dto.SignupResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -65,6 +69,20 @@ public class UserService {
         return userRepository.findByEmail(email)
                 .map(LoginResponse::from)
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHORIZED));
+    }
+
+    /** Returns the names of existing users keyed by ID. */
+    @Transactional(readOnly = true)
+    public Map<Long, UserName> findNamesByIds(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return userRepository.findAllById(userIds).stream()
+                .map(user -> new UserName(user.getId(), user.getName()))
+                .collect(Collectors.toUnmodifiableMap(UserName::id, Function.identity()));
+    }
+
+    public record UserName(Long id, String name) {
     }
 
     private static boolean isEmailUniqueViolation(DataIntegrityViolationException exception) {
