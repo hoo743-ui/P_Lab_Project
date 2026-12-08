@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError } from "../api/client";
-import { login, type Role } from "../api/auth";
+import { login, me, type Role } from "../api/auth";
 import { useNavigate } from "react-router";
 import logo from "../landing/assets/logo.svg";
 import Button from "../components/Button";
@@ -15,6 +15,11 @@ const ROLES: { label: string; value: Role }[] = [
 export default function Login() {
   const [role, setRole] = useState<Role>("USER");
   const navigate = useNavigate();
+
+  // 이미 로그인된 상태로 들어오면 대시보드로 보낸다. 비로그인(401)은 그대로 폼을 보여 준다.
+  useEffect(() => {
+    me().then(() => navigate("/dashboard", { replace: true }), () => {});
+  }, [navigate]);
 
   const [error, setError] = useState("");
 

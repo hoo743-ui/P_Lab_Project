@@ -1,10 +1,20 @@
-import { Route, Routes } from 'react-router'
+import { useEffect } from 'react'
+import { Route, Routes, useNavigate } from 'react-router'
+import { setUnauthorizedHandler } from './api/client'
 import Landing from './landing/Landing'
 import Login from './login/Login'
 import Dashboard from './dashboard/Dashboard'
 import RequireAuth from './components/RequireAuth'
 
 export default function App() {
+  const navigate = useNavigate()
+  // 세션이 만료돼 401이 오면 로그인 화면으로 보낸다. 로그인 화면에서 난 401(비밀번호 오류 등)은 그대로 둔다.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (location.pathname !== '/login') navigate('/login', { replace: true })
+    })
+  }, [navigate])
+
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
