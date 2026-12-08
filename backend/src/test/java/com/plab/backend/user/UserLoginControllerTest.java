@@ -1,0 +1,241 @@
+package com.plab.backend.user;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.plab.backend.user.dto.LoginRequest;
+import jakarta.servlet.http.Cookie;
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.security.Principal;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureMockMvc
+@Import(UserLoginControllerTest.ProtectedTestController.class)
+class UserLoginControllerTest {
+
+    private static final String LOGIN = "/api/auth/login";
+    private static final String PROTECTED = "/api/test/login-session";
+    private static final String ADMIN = "/api/admin/test/login-session";
+    private static final String CSRF_COOKIE = "XSRF-TOKEN";
+    private static final String CSRF_HEADER = "X-XSRF-TOKEN";
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @ParameterizedTest
+    @EnumSource(User.Role.class)
+    void loginSessionCookieAuthenticatesTheNextHttpRequest(User.Role role) throws Exception {
+        LoginRequest account = createAccount(role);
+        CookieManager cookies = new CookieManager();
+        try (HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
+            var csrf = client.send(HttpRequest.newBuilder(uri("/api/auth/csrf")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(csrf.statusCode()).isEqualTo(200);
+            String token = objectMapper.readTree(csrf.body()).at("/data/token").asText();
+            var login = client.send(HttpRequest.newBuilder(uri(LOGIN))
+                            .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                            .header(CSRF_HEADER, token)
+                            .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(account)))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(login.statusCode()).isEqualTo(200);
+            assertThat(login.headers().allValues("Set-Cookie"))
+                    .anyMatch(value -> value.startsWith("JSESSIONID=") && value.contains("HttpOnly"));
+
+            var protectedResponse = client.send(HttpRequest.newBuilder(uri(PROTECTED)).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(protectedResponse.statusCode()).isEqualTo(200);
+            assertThat(objectMapper.readTree(protectedResponse.body()).get("email").asText())
+                    .isEqualTo(account.email());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(User.Role.class)
+    void loginRotatesSessionAndCsrfAndPreservesDatabaseAuthority(User.Role role) throws Exception {
+        LoginRequest account = createAccount(role);
+        MockHttpSession anonymousSession = new MockHttpSession();
+        String oldSessionId = anonymousSession.getId();
+        Cookie oldCsrf = csrfCookie();
+
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(withCsrf(loginPost(account), oldCsrf)
+                        .session(anonymousSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.*", hasSize(5)))
+                .andExpect(jsonPath("$.data.user.email").value(account.email()))
+                .andExpect(jsonPath("$.data.user.role").value(role.name()))
+                .andExpect(cookie().maxAge(CSRF_COOKIE, 0))
+                .andReturn().getRequest().getSession(false);
+
+        assertThat(session).isNotNull();
+        assertThat(session.getId()).isNotEqualTo(oldSessionId);
+        mockMvc.perform(get(PROTECTED).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(account.email()));
+        mockMvc.perform(get(PROTECTED)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(ADMIN).session(session))
+                .andExpect(status().is(role == User.Role.ADMIN ? 200 : 403));
+
+        Cookie renewedCsrf = csrfCookie(get("/api/auth/csrf").session(session));
+        assertThat(renewedCsrf.getValue()).isNotEqualTo(oldCsrf.getValue());
+        mockMvc.perform(loginPost(account).session(session).cookie(renewedCsrf)
+                        .header(CSRF_HEADER, oldCsrf.getValue()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("csrf_invalid"));
+    }
+
+    @Test
+    void unknownEmailAndWrongPasswordReturnSameErrorWithoutAuthentication() throws Exception {
+        LoginRequest account = createAccount(User.Role.USER);
+        LoginRequest unknownEmail = new LoginRequest(UUID.randomUUID() + "@example.com", account.password(), "USER");
+        LoginRequest wrongPassword = new LoginRequest(account.email(), UUID.randomUUID().toString(), "ADMIN");
+
+        expectAnonymousFailure(loginPost(unknownEmail), 401, "user_invalid_credentials");
+        expectAnonymousFailure(loginPost(wrongPassword), 401, "user_invalid_credentials");
+    }
+
+    @Test
+    void validCredentialsWithWrongRoleDoNotAuthenticate() throws Exception {
+        LoginRequest account = createAccount(User.Role.USER);
+        expectAnonymousFailure(loginPost(new LoginRequest(account.email(), account.password(), "ADMIN")),
+                403, "user_login_role_mismatch");
+    }
+
+    @Test
+    void invalidRequestsDoNotAuthenticate() throws Exception {
+        LoginRequest account = createAccount(User.Role.USER);
+        expectAnonymousFailure(loginPost(new LoginRequest(account.email(), account.password(), null)),
+                400, "invalid_input");
+        expectAnonymousFailure(loginPost(new LoginRequest(account.email(), account.password(), "OTHER")),
+                400, "invalid_input");
+        expectAnonymousFailure(loginPost(Map.of("email", account.email(), "password", account.password(),
+                "expected_role", 0)), 400, "invalid_input");
+        expectAnonymousFailure(loginPost(Map.of("email", account.email(), "password", account.password(),
+                "expected_role", "USER", "role", "ADMIN")), 400, "invalid_input");
+    }
+
+    @Test
+    void missingCsrfHeaderDoesNotAuthenticate() throws Exception {
+        LoginRequest account = createAccount(User.Role.USER);
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(loginPost(account).session(session).cookie(csrfCookie()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("csrf_invalid"));
+        mockMvc.perform(get(PROTECTED).session(session)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void alreadyAuthenticatedLoginKeepsOriginalIdentity() throws Exception {
+        LoginRequest original = createAccount(User.Role.USER);
+        LoginRequest other = createAccount(User.Role.ADMIN);
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(withCsrf(loginPost(original), csrfCookie()))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        assertThat(session).isNotNull();
+        String originalSessionId = session.getId();
+        mockMvc.perform(withCsrf(loginPost(other), csrfCookie()).session(session))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("user_already_authenticated"));
+        assertThat(session.getId()).isEqualTo(originalSessionId);
+        mockMvc.perform(get(PROTECTED).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(original.email()));
+    }
+
+    private void expectAnonymousFailure(MockHttpServletRequestBuilder request, int statusCode, String error)
+            throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String sessionId = session.getId();
+        mockMvc.perform(withCsrf(request, csrfCookie()).session(session))
+                .andExpect(status().is(statusCode))
+                .andExpect(jsonPath("$.error.code").value(error));
+        assertThat(session.getId()).isEqualTo(sessionId);
+        mockMvc.perform(get(PROTECTED).session(session)).andExpect(status().isUnauthorized());
+    }
+
+    private LoginRequest createAccount(User.Role role) {
+        String email = UUID.randomUUID() + "@example.com";
+        String password = UUID.randomUUID().toString();
+        jdbcTemplate.update("""
+                INSERT INTO users (email, password, name, role, created_at, updated_at)
+                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """, email, passwordEncoder.encode(password), "Login User", role.name());
+        return new LoginRequest(email, password, role.name());
+    }
+
+    private MockHttpServletRequestBuilder loginPost(Object body) throws Exception {
+        return post(LOGIN).contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(body));
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://127.0.0.1:" + port + path);
+    }
+
+    private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request, Cookie csrf) {
+        return request.cookie(csrf).header(CSRF_HEADER, csrf.getValue());
+    }
+
+    private Cookie csrfCookie() throws Exception {
+        return csrfCookie(get("/api/auth/csrf"));
+    }
+
+    private Cookie csrfCookie(MockHttpServletRequestBuilder request) throws Exception {
+        ResultActions result = mockMvc.perform(request)
+                .andExpect(status().isOk())
+                .andExpect(cookie().exists(CSRF_COOKIE));
+        return result.andReturn().getResponse().getCookie(CSRF_COOKIE);
+    }
+
+    @TestComponent
+    @RestController
+    static class ProtectedTestController {
+
+        @GetMapping({PROTECTED, ADMIN})
+        Map<String, String> identity(Principal principal) {
+            return Map.of("email", principal.getName());
+        }
+    }
+}
