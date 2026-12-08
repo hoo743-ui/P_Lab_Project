@@ -2,6 +2,8 @@ package com.plab.backend.user;
 
 import com.plab.backend.global.exception.BusinessException;
 import com.plab.backend.global.exception.CommonErrorCode;
+import com.plab.backend.user.dto.LoginRequest;
+import com.plab.backend.user.dto.LoginResponse;
 import com.plab.backend.user.dto.SignupRequest;
 import com.plab.backend.user.dto.SignupResponse;
 import java.nio.charset.StandardCharsets;
@@ -42,6 +44,20 @@ public class UserService {
             }
             throw exception;
         }
+    }
+
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new BusinessException(UserErrorCode.INVALID_CREDENTIALS));
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES
+                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw new BusinessException(UserErrorCode.INVALID_CREDENTIALS);
+        }
+        if (!user.getRole().name().equals(request.expectedRole())) {
+            throw new BusinessException(UserErrorCode.LOGIN_ROLE_MISMATCH);
+        }
+        return LoginResponse.from(user);
     }
 
     private static boolean isEmailUniqueViolation(DataIntegrityViolationException exception) {
