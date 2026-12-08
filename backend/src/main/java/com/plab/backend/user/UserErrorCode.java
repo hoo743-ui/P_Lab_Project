@@ -9,7 +9,8 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum UserErrorCode implements ErrorCode {
 
-    EMAIL_DUPLICATED(HttpStatus.CONFLICT, "user_email_duplicated", "이미 가입된 이메일입니다");
+    EMAIL_DUPLICATED(HttpStatus.CONFLICT, "user_email_duplicated", "이미 가입된 이메일입니다"),
+    ALREADY_AUTHENTICATED(HttpStatus.CONFLICT, "user_already_authenticated", "이미 로그인한 상태입니다");
 
     private final HttpStatus status;
     private final String code;
