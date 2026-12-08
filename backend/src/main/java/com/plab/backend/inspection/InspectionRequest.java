@@ -46,6 +46,10 @@ public class InspectionRequest extends BaseTimeEntity {
     protected InspectionRequest() {
     }
 
+    void updateCheckStatus(long checkedItems) {
+        this.status = checkedItems == 0 ? Status.PENDING_CHECK : Status.IN_PROGRESS;
+    }
+
     public enum Status {
         PENDING_CHECK,
         IN_PROGRESS,

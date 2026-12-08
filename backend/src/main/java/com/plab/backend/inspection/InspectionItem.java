@@ -42,4 +42,10 @@ public class InspectionItem extends BaseTimeEntity {
 
     protected InspectionItem() {
     }
+
+    void updateCheck(boolean checked, long actorId, LocalDateTime now) {
+        this.checked = checked;
+        this.checkedById = checked ? actorId : null;
+        this.checkedAt = checked ? now : null;
+    }
 }
