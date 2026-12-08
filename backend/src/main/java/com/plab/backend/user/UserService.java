@@ -60,6 +60,13 @@ public class UserService {
         return LoginResponse.from(user);
     }
 
+    @Transactional(readOnly = true)
+    public LoginResponse me(String email) {
+        return userRepository.findByEmail(email)
+                .map(LoginResponse::from)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHORIZED));
+    }
+
     private static boolean isEmailUniqueViolation(DataIntegrityViolationException exception) {
         for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
             if (cause instanceof ConstraintViolationException violation) {

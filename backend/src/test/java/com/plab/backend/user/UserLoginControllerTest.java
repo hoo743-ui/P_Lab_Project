@@ -44,6 +44,8 @@ import org.springframework.web.bind.annotation.RestController;
 class UserLoginControllerTest {
 
     private static final String LOGIN = "/api/auth/login";
+    private static final String ME = "/api/auth/me";
+    private static final String LOGOUT = "/api/auth/logout";
     private static final String PROTECTED = "/api/test/login-session";
     private static final String ADMIN = "/api/admin/test/login-session";
     private static final String CSRF_COOKIE = "XSRF-TOKEN";
@@ -66,7 +68,7 @@ class UserLoginControllerTest {
 
     @ParameterizedTest
     @EnumSource(User.Role.class)
-    void loginSessionCookieAuthenticatesTheNextHttpRequest(User.Role role) throws Exception {
+    void loginSessionCookieWorksUntilLogout(User.Role role) throws Exception {
         LoginRequest account = createAccount(role);
         CookieManager cookies = new CookieManager();
         try (HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
@@ -84,12 +86,60 @@ class UserLoginControllerTest {
             assertThat(login.headers().allValues("Set-Cookie"))
                     .anyMatch(value -> value.startsWith("JSESSIONID=") && value.contains("HttpOnly"));
 
-            var protectedResponse = client.send(HttpRequest.newBuilder(uri(PROTECTED)).GET().build(),
+            var me = client.send(HttpRequest.newBuilder(uri(ME)).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
-            assertThat(protectedResponse.statusCode()).isEqualTo(200);
-            assertThat(objectMapper.readTree(protectedResponse.body()).get("email").asText())
-                    .isEqualTo(account.email());
+            assertThat(me.statusCode()).isEqualTo(200);
+            var user = objectMapper.readTree(me.body()).at("/data/user");
+            assertThat(user).isEqualTo(objectMapper.readTree(login.body()).at("/data/user"));
+            assertThat(user.size()).isEqualTo(5);
+            assertThat(user.path("email").asText()).isEqualTo(account.email());
+            assertThat(user.path("role").asText()).isEqualTo(role.name());
+
+            String sessionCookie = "JSESSIONID=" + cookies.getCookieStore().getCookies().stream()
+                    .filter(cookie -> cookie.getName().equals("JSESSIONID"))
+                    .findFirst().orElseThrow().getValue();
+            var renewedCsrf = client.send(HttpRequest.newBuilder(uri("/api/auth/csrf")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(renewedCsrf.statusCode()).isEqualTo(200);
+            String renewedToken = objectMapper.readTree(renewedCsrf.body()).at("/data/token").asText();
+            assertThat(renewedToken).isNotBlank().isNotEqualTo(token);
+
+            var rejectedLogout = client.send(HttpRequest.newBuilder(uri(LOGOUT))
+                            .POST(HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(rejectedLogout.statusCode()).isEqualTo(403);
+            assertThat(objectMapper.readTree(rejectedLogout.body()).at("/error/code").asText())
+                    .isEqualTo("csrf_invalid");
+            assertThat(client.send(HttpRequest.newBuilder(uri(ME)).GET().build(),
+                    HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+
+            var logout = client.send(HttpRequest.newBuilder(uri(LOGOUT))
+                            .header(CSRF_HEADER, renewedToken)
+                            .POST(HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(logout.statusCode()).isEqualTo(204);
+            assertThat(logout.body()).isEmpty();
+            assertThat(logout.headers().allValues("Set-Cookie"))
+                    .anyMatch(value -> value.startsWith("JSESSIONID=") && value.contains("Max-Age=0"))
+                    .anyMatch(value -> value.startsWith("XSRF-TOKEN=") && value.contains("Max-Age=0"));
+            assertThat(cookies.getCookieStore().getCookies())
+                    .noneMatch(cookie -> cookie.getName().equals("JSESSIONID"));
+
+            var staleSession = client.send(HttpRequest.newBuilder(uri(ME)).header("Cookie", sessionCookie)
+                            .GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(staleSession.statusCode()).isEqualTo(401);
+            assertThat(objectMapper.readTree(staleSession.body()).at("/error/code").asText())
+                    .isEqualTo("unauthorized");
         }
+    }
+
+    @Test
+    void currentUserWithoutSessionReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get(ME))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("unauthorized"))
+                .andExpect(jsonPath("$.error.fields").doesNotExist());
     }
 
     @ParameterizedTest
