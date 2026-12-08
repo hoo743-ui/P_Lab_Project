@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { useInView } from "./useInView";
 import logo from "./assets/logo.svg";
 import check from "./assets/check-white.svg";
@@ -114,9 +115,9 @@ export default function Landing() {
                   공장 설비의 하루치 센서 기록(1초 간격)을 올리면, AI가 이상
                   구간과 건강지수를 찾아 줍니다.
                 </p>
-                <a href="#login" className="btn">
+                <Link to="/login" className="btn">
                   로그인하고 오늘 점검 시작하기
-                </a>
+                </Link>
               </div>
             </Reveal>
             <Reveal delay={150}>
@@ -157,7 +158,7 @@ export default function Landing() {
             <p>
               기계의 신호를 한 줄씩 비교합니다.
               <br />
-              오늘 결과는 <a href="#login">로그인해서 바로 확인</a> 할 수
+              오늘 결과는 <Link to="/login">로그인해서 바로 확인</Link> 할 수
               있습니다.
             </p>
           </Reveal>
