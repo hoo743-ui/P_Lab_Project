@@ -46,6 +46,14 @@ public class InspectionRequest extends BaseTimeEntity {
     protected InspectionRequest() {
     }
 
+    InspectionRequest(long sessionId, long adminId, String memo, LocalDateTime requestedAt, LocalDateTime closesAt) {
+        this.sessionId = sessionId;
+        this.adminId = adminId;
+        this.memo = memo;
+        this.requestedAt = requestedAt;
+        this.closesAt = closesAt;
+    }
+
     void updateCheckStatus(long checkedItems) {
         this.status = checkedItems == 0 ? Status.PENDING_CHECK : Status.IN_PROGRESS;
     }

@@ -43,6 +43,12 @@ public class InspectionItem extends BaseTimeEntity {
     protected InspectionItem() {
     }
 
+    InspectionItem(long requestId, long requestEquipmentId, long judgmentId) {
+        this.requestId = requestId;
+        this.requestEquipmentId = requestEquipmentId;
+        this.judgmentId = judgmentId;
+    }
+
     void updateCheck(boolean checked, long actorId, LocalDateTime now) {
         this.checked = checked;
         this.checkedById = checked ? actorId : null;
