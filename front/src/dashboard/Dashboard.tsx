@@ -68,7 +68,7 @@ export default function Dashboard() {
                 <h3>정비 기록 관리</h3>
                 <p>관리자 정비 요청과 확정된 정비 이력</p>
               </div>
-              <Button variant="outline">정비 기록 열기</Button>
+              <Button variant="outline" onClick={() => navigate('/maintenance')}>정비 기록 열기</Button>
             </div>
           </div>
         </Card>

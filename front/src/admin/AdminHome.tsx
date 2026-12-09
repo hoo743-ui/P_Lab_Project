@@ -14,7 +14,7 @@ import './admin.css'
 const EQUIPMENTS = ['1호기', '2호기', '3호기']
 const HOURS = ['00:00', '06:00', '12:00', '18:00', '24:00']
 // 관리자 대시보드 API(GET /api/dashboard/admin)가 준비되기 전까지 "분석 전" 상태를 하드코딩한다. API가 오면 이 값들을 응답으로 바꾼다.
-const MAINTENANCE_HISTORY = 4
+const MAINTENANCE_HISTORY = 0 // 응답이 없으면 0건
 
 function today() {
   const d = new Date()
@@ -42,7 +42,7 @@ export default function AdminHome() {
                 <h3>정비 기록 관리</h3>
                 <p>진행 중인 요청 없음 · 정비 이력 {MAINTENANCE_HISTORY}건 (수정·삭제 가능)</p>
               </div>
-              <Button variant="outline">정비 기록 열기</Button>
+              <Button variant="outline" onClick={() => navigate('/maintenance')}>정비 기록 열기</Button>
             </div>
           </div>
         </Card>
