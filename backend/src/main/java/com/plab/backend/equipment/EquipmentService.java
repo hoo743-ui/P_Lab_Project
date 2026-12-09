@@ -1,7 +1,11 @@
 package com.plab.backend.equipment;
 
 import com.plab.backend.equipment.dto.EquipmentListResponse;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -24,5 +28,17 @@ public class EquipmentService {
             return EquipmentListResponse.from(new PageImpl<>(List.of(), pageable, total));
         }
         return EquipmentListResponse.from(equipmentRepository.findByKeyword(keyword, pageable));
+    }
+
+    /** Returns the summaries of existing equipment keyed by ID. */
+    @Transactional(readOnly = true)
+    public Map<Long, EquipmentListResponse.Item> findSummariesByIds(Collection<Long> equipmentIds) {
+        if (equipmentIds.isEmpty()) {
+            return Map.of();
+        }
+        return equipmentRepository.findAllById(equipmentIds).stream()
+                .map(equipment -> new EquipmentListResponse.Item(
+                        equipment.getId(), equipment.getCode(), equipment.getName()))
+                .collect(Collectors.toUnmodifiableMap(EquipmentListResponse.Item::equipmentId, Function.identity()));
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum MaintenanceRecordErrorCode implements ErrorCode {
 
+    RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "maintenance_record_not_found", "정비 기록을 찾을 수 없습니다"),
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "inspection_item_not_found", "점검 요청 항목을 찾을 수 없습니다"),
     CHECK_INCOMPLETE(HttpStatus.CONFLICT, "equipment_check_incomplete", "점검 항목의 현장 확인이 필요합니다"),
     REQUEST_COMPLETED(HttpStatus.CONFLICT, "inspection_request_completed", "정비 기록 접수가 마감되었습니다"),
