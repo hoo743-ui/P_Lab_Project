@@ -30,6 +30,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import com.plab.backend.analysis.dto.JudgmentReportResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -326,6 +327,87 @@ public class AnalysisQueryService {
     }
 
     // 센서 그래프 조회
+    // 판정 내역 리포트 내부 조회
+    public JudgmentReportResponse findJudgmentReport(
+        Long analysisId
+    ) {
+        AnalysisSession session = findSession(analysisId);
+
+        boolean submitted = session.getStatus()
+            == AnalysisSession.Status.SUBMITTED;
+
+        boolean reportAvailable = submitted
+            || session.getStatus()
+            == AnalysisSession.Status.JUDGING;
+
+        List<JudgmentReportResponse.EquipmentResult>
+            equipments = new ArrayList<>();
+
+        if (!reportAvailable) {
+            return new JudgmentReportResponse(
+                analysisId,
+                false,
+                submitted,
+                equipments
+            );
+        }
+
+        List<AnalysisResult> results =
+            resultRepository
+                .findAllBySessionIdOrderByEquipmentIdAsc(
+                    analysisId
+                );
+
+        for (AnalysisResult result : results) {
+
+            if (!"COMPLETED".equals(result.getStatus())) {
+                continue;
+            }
+
+            List<SensorResult> sensors =
+                sensorResultRepository
+                    .findAllByResultIdOrderByIdAsc(
+                        result.getId()
+                    );
+
+            if (sensors.isEmpty()) {
+                continue;
+            }
+
+            Equipment equipment =
+                findEquipment(result.getEquipmentId());
+
+            List<JudgmentReportResponse.SensorResult>
+                sensorResults = sensors.stream()
+                .map(sensor ->
+                    new JudgmentReportResponse.SensorResult(
+                        sensor.getId(),
+                        sensor.getSensorName(),
+                        sensor.getAiStatus(),
+                        sensor.getAiFailureReason(),
+                        sensor.isReviewed(),
+                        sensor.getAiExplanation(),
+                        sensor.getExplanationStatus()
+                    )
+                )
+                .toList();
+
+            equipments.add(
+                new JudgmentReportResponse.EquipmentResult(
+                    result.getEquipmentId(),
+                    equipment.getCode(),
+                    sensorResults
+                )
+            );
+        }
+
+        return new JudgmentReportResponse(
+            analysisId,
+            reportAvailable,
+            submitted,
+            equipments
+        );
+    }
     public SensorSeriesResponse getSensorSeries(
         Long sessionId,
         Long equipmentId,
