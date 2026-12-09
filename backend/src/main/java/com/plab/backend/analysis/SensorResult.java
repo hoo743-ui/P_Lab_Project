@@ -88,9 +88,13 @@ public class SensorResult extends BaseTimeEntity {
 
     // 센서 확인 완료
     public void completeReview(Long userId) {
+        completeReview(userId, LocalDateTime.now());
+    }
+
+    public void completeReview(Long userId, LocalDateTime reviewedAt) {
         this.reviewed = true;
         this.reviewedBy = userId;
-        this.reviewedAt = LocalDateTime.now();
+        this.reviewedAt = reviewedAt;
     }
 
     // 센서 확인 초기화

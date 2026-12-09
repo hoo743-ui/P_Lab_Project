@@ -140,15 +140,21 @@ public class AnalysisSession extends BaseTimeEntity {
 
     // 관리자에게 분석 결과 전송
     public void submit(Long userId) {
+        submit(userId, LocalDateTime.now());
+    }
+
+    public void submit(Long userId, LocalDateTime submittedAt) {
         if (status != Status.JUDGING) {
-            throw new IllegalStateException("결과를 전송할 수 없는 상태입니다.");
+            throw new IllegalStateException(
+                "결과를 전송할 수 없는 상태입니다."
+            );
         }
 
         this.status = Status.SUBMITTED;
 
         if (this.submittedAt == null) {
             this.submittedBy = userId;
-            this.submittedAt = LocalDateTime.now();
+            this.submittedAt = submittedAt;
         }
     }
 
