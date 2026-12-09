@@ -81,6 +81,12 @@ public class MaintenanceRecord extends BaseTimeEntity {
         }
     }
 
+    void confirm(long adminId, LocalDateTime now) {
+        status = Status.CONFIRMED;
+        confirmedById = adminId;
+        confirmedAt = now;
+    }
+
     public enum Status {
         SUBMITTED,
         CONFIRMED
