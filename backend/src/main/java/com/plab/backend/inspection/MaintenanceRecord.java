@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import lombok.Getter;
 
 @Getter
@@ -65,6 +66,19 @@ public class MaintenanceRecord extends BaseTimeEntity {
         this.maintenanceDate = maintenanceDate;
         this.partName = partName;
         this.actionDescription = actionDescription;
+    }
+
+    void updateContent(LocalDate date, String part, String action) {
+        LocalDate nextDate = date == null ? maintenanceDate : date;
+        String nextPart = part == null ? partName : part;
+        String nextAction = action == null ? actionDescription : action;
+        if (!Objects.equals(maintenanceDate, nextDate) || !Objects.equals(partName, nextPart)
+                || !Objects.equals(actionDescription, nextAction)) {
+            maintenanceDate = nextDate;
+            partName = nextPart;
+            actionDescription = nextAction;
+            edited = true;
+        }
     }
 
     public enum Status {

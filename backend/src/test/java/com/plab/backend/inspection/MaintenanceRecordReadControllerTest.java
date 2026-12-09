@@ -23,6 +23,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 @SpringBootTest(properties = "plab.maintenance.read-enabled=true")
@@ -208,7 +209,8 @@ class MaintenanceRecordReadRoutesDisabledTest {
     @Test
     void applicationStartsWithoutLookupAndDoesNotRegisterReadRoutes() {
         assertThat(routes.getHandlerMethods().keySet())
-                .noneMatch(mapping -> mapping.getPatternValues().stream()
-                        .anyMatch(path -> path.startsWith("/api/maintenance-records")));
+                .noneMatch(mapping -> mapping.getMethodsCondition().getMethods().contains(RequestMethod.GET)
+                        && mapping.getPatternValues().stream().anyMatch(path -> path.equals("/api/maintenance-records")
+                                || path.equals("/api/maintenance-records/{record_id}")));
     }
 }
