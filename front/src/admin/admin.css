@@ -1,0 +1,16 @@
+/* 값은 Figma "13 관리자 홈 (분석 전 · 1호기 선택)"(302:8519)에서 가져왔다. 나머지 스타일은 dashboard.css를 같이 쓴다. */
+.admin .todo-row { grid-template-columns: 1fr; }
+
+.sel { display: flex; flex-direction: column; gap: 20px; padding: 20px 0 24px; overflow: hidden; border: 2px solid #5270b8; border-radius: 28px; background: #edf2fc; }
+.sel-bar { display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #fff; }
+.sel-bar b { font-weight: 600; font-size: 16px; color: #1f1f29; }
+.sel-bar span { font-weight: 600; font-size: 13px; color: #596180; }
+.sel-bar .eq-toggle { align-self: center; }
+
+.sel-sec { display: flex; flex-direction: column; gap: 12px; padding: 0 20px; }
+.sel-sec h2 { display: flex; align-items: baseline; justify-content: space-between; padding-left: 4px; font-size: 17.28px; line-height: 21.6px; letter-spacing: -.3456px; }
+.sel-sec p { margin: 0; font-size: 13.44px; line-height: 21.504px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.kpi { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 24px; background: #fff; }
+.kpi span { font-size: 13.76px; line-height: 22.016px; color: var(--sub); }
+.kpi b { font-weight: 500; font-size: 41.6px; line-height: 41.6px; letter-spacing: -1.664px; }
