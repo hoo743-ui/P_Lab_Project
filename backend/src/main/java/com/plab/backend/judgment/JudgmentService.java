@@ -74,7 +74,7 @@ public class JudgmentService {
                 saved.getJudgedAt().toInstant(ZoneOffset.UTC));
     }
 
-    private static Result compare(AiStatus aiStatus, Judgment.Decision decision) {
+    static Result compare(AiStatus aiStatus, Judgment.Decision decision) {
         boolean actualAnomaly = decision == Judgment.Decision.ACTUAL_ANOMALY;
         return switch (aiStatus) {
             case ANOMALY -> actualAnomaly ? Result.TRUE_POSITIVE : Result.FALSE_POSITIVE;

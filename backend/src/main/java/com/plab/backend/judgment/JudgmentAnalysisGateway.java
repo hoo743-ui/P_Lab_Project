@@ -1,6 +1,7 @@
 package com.plab.backend.judgment;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -24,6 +25,9 @@ public interface JudgmentAnalysisGateway {
     /** Under the session lock, count sensors with results, including UNANALYZED and excluding excluded equipment. */
     ReviewProgress getReviewProgress(long analysisId);
 
+    /** Read report, review status, and saved explanations without taking the write lock. */
+    Optional<JudgmentReport> findJudgmentReport(long analysisId);
+
     record AnalysisState(boolean reportOpen, boolean submitted, boolean equipmentReviewLocked,
                          Optional<SensorResult> sensor) {
     }
@@ -32,6 +36,20 @@ public interface JudgmentAnalysisGateway {
     }
 
     record ReviewProgress(long reviewedSensorCount, long totalSensorCount, Set<Long> judgmentRequiredSensorIds) {
+    }
+
+    record JudgmentReport(boolean reportOpen, boolean submitted, List<ReportSensor> sensors) {
+    }
+
+    record ReportSensor(long sensorResultId, long equipmentId, String equipmentCode, String sensor,
+                        AiStatus aiStatus, String unanalyzedReason, boolean reviewed, boolean excluded,
+                        String aiExplanation, ExplanationStatus explanationStatus) {
+    }
+
+    enum ExplanationStatus {
+        PENDING,
+        SUCCESS,
+        FAILED
     }
 
     enum AiStatus {
