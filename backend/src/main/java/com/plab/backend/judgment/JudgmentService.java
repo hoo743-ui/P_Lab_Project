@@ -13,6 +13,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -23,7 +24,7 @@ public class JudgmentService {
     private final UserService userService;
     private final Optional<JudgmentAnalysisGateway> analysisGateway;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SaveJudgmentResponse save(long analysisId, long equipmentId, String sensorKey,
                                      Judgment.Decision decision, String actorEmail) {
         var gateway = analysisGateway.orElseThrow(
