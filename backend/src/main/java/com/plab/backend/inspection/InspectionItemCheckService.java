@@ -12,6 +12,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -26,7 +27,7 @@ public class InspectionItemCheckService {
     private final UserService userService;
     private final InspectionRequestLookup lookup;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CheckInspectionItemResponse save(long requestId, long itemId, boolean checked, String actorEmail) {
         var actor = userService.me(actorEmail).user();
         if (actor.role() != User.Role.USER) {
