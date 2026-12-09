@@ -59,6 +59,14 @@ public class MaintenanceRecord extends BaseTimeEntity {
     protected MaintenanceRecord() {
     }
 
+    MaintenanceRecord(long itemId, long userId, LocalDate maintenanceDate, String partName, String actionDescription) {
+        this.itemId = itemId;
+        this.userId = userId;
+        this.maintenanceDate = maintenanceDate;
+        this.partName = partName;
+        this.actionDescription = actionDescription;
+    }
+
     public enum Status {
         SUBMITTED,
         CONFIRMED
