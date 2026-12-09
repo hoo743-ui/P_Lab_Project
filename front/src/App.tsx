@@ -6,6 +6,7 @@ import Login from './login/Login'
 import Dashboard from './dashboard/Dashboard'
 import AdminHome from './admin/AdminHome'
 import Analyze from './analyze/Analyze'
+import Maintenance from './maintenance/Maintenance'
 import RequireAuth, { useAuthUser } from './components/RequireAuth'
 
 // 같은 /dashboard 주소에서 역할에 따라 관리자 홈 또는 현장 사용자 홈을 보여 준다.
@@ -29,6 +30,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route path="/dashboard" element={<Home />} />
         <Route path="/analyze" element={<Analyze />} />
+        <Route path="/maintenance" element={<Maintenance />} />
       </Route>
     </Routes>
   )
