@@ -1,0 +1,308 @@
+package com.plab.backend.judgment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.plab.backend.global.exception.BusinessException;
+import com.plab.backend.judgment.dto.SensorReviewResponse;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@SpringBootTest(properties = "plab.judgment.analysis-integration-enabled=true")
+@AutoConfigureMockMvc
+@EnabledIfEnvironmentVariable(named = "MIGRATION_TEST_DB_URL", matches = ".+")
+class JudgmentAnalysisMySqlIntegrationTest {
+
+    private static final AtomicLong IDS = new AtomicLong(80_000);
+
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private MockMvc mvc;
+    @Autowired private JudgmentService judgments;
+    @Autowired private SensorReviewService reviews;
+    @Autowired private JudgmentSubmissionService submissions;
+    @Autowired private PlatformTransactionManager transactions;
+
+    @DynamicPropertySource
+    static void mysql(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("MIGRATION_TEST_DB_USER"));
+        registry.add("spring.datasource.password", () -> System.getenv("MIGRATION_TEST_DB_PASSWORD"));
+        registry.add("spring.datasource.driver-class-name", () -> "com.mysql.cj.jdbc.Driver");
+        registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+    }
+
+    @Test
+    void savesJudgmentReviewsLastSensorAndPreservesFirstSubmission() {
+        var fixture = fixture();
+        var saved = judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        assertThat(saved.judgmentId()).isPositive();
+        assertThat(checked(fixture.id())).isFalse();
+
+        var reviewed = reviewLast(fixture);
+        assertThat(reviewed.canSubmit()).isTrue();
+        assertThat(reviewed.reviewedSensorCount()).isEqualTo(7);
+        assertThat(reviewed.totalSensorCount()).isEqualTo(7);
+        assertThat(checked(fixture.id())).isTrue();
+        assertThat(jdbc.queryForObject("select reviewed_at from sensor_results where sensor_result_id=?",
+                LocalDateTime.class, fixture.id())).isEqualTo(LocalDateTime.ofInstant(reviewed.reviewedAt(), ZoneOffset.UTC));
+
+        var first = submissions.submit(fixture.id(), fixture.email());
+        var second = submissions.submit(fixture.id(), fixture.otherEmail());
+        assertThat(first.submittedBy().id()).isEqualTo(fixture.id());
+        assertThat(second).isEqualTo(first);
+        assertThat(jdbc.queryForObject("select submitted_by from analysis_sessions where session_id=?",
+                Long.class, fixture.id())).isEqualTo(fixture.id());
+        assertThat(jdbc.queryForObject("select submitted_at from analysis_sessions where session_id=?",
+                LocalDateTime.class, fixture.id())).isEqualTo(LocalDateTime.ofInstant(first.submittedAt(), ZoneOffset.UTC));
+        assertThat(sessionStatus(fixture.id())).isEqualTo("SUBMITTED");
+    }
+
+    @Test
+    void excludedEquipmentCannotBeJudgedOrReviewedAndDoesNotCount() throws Exception {
+        var fixture = fixture();
+        long excluded = fixture.id() + 20;
+        String path = "/api/analyses/%d/equipment/%d/sensors/Target".formatted(fixture.id(), excluded);
+        mvc.perform(put(path + "/judgment").with(user(fixture.email())).with(csrf())
+                        .contentType("application/json").content("{\"judgment\":\"NORMAL\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("analysis_sensor_not_found"));
+        mvc.perform(put(path + "/review").with(user(fixture.email())).with(csrf()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("analysis_sensor_not_found"));
+        assertThat(checked(excluded)).isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from judgments where sensor_result_id=?",
+                Long.class, excluded)).isZero();
+
+        judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        var reviewed = reviewLast(fixture);
+        assertThat(reviewed.totalSensorCount()).isEqualTo(7);
+        assertThat(reviewed.canSubmit()).isTrue();
+    }
+
+    @Test
+    void handlesAnomalyAndLegacyUppercaseStatuses() {
+        var fixture = fixture();
+        jdbc.update("update sensor_results set ai_status='anomaly' where sensor_result_id=?", fixture.id());
+        var saved = judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        assertThat(saved.aiStatus()).isEqualTo(JudgmentAnalysisGateway.AiStatus.ANOMALY);
+
+        jdbc.update("update sensor_results set ai_status='ANOMALY' where sensor_result_id=?", fixture.id());
+        var edited = judgments.save(fixture.id(), fixture.id(), "Target",
+                Judgment.Decision.ACTUAL_ANOMALY, fixture.email());
+        assertThat(edited.judgmentId()).isEqualTo(saved.judgmentId());
+        assertThat(edited.aiStatus()).isEqualTo(JudgmentAnalysisGateway.AiStatus.ANOMALY);
+        assertThat(reviewLast(fixture).canSubmit()).isTrue();
+    }
+
+    @Test
+    void rejectsUnsupportedStoredStatusWithoutSavingJudgment() {
+        var fixture = fixture();
+        jdbc.update("update sensor_results set ai_status='unexpected' where sensor_result_id=?", fixture.id());
+
+        assertThatThrownBy(() -> judgments.save(fixture.id(), fixture.id(), "Target",
+                Judgment.Decision.NORMAL, fixture.email()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Unsupported stored AI sensor status");
+        assertThat(jdbc.queryForObject("select count(*) from judgments where sensor_result_id=?",
+                Long.class, fixture.id())).isZero();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Sequence.class)
+    void concurrentRequestsWaitForSameSessionAndSeeCommittedState(Sequence order) throws Exception {
+        var fixture = fixture();
+        var saved = judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        if (order == Sequence.EDIT_THEN_REVIEW) {
+            reviews.review(fixture.id(), fixture.id(), "Target", fixture.email());
+            jdbc.update("update sensor_results set reviewed=false, reviewed_by=null, reviewed_at=null where sensor_result_id=?",
+                    fixture.id() + 1);
+        }
+        if (order == Sequence.SUBMIT_THEN_EDIT || order == Sequence.SUBMIT_THEN_REVIEW) {
+            reviewLast(fixture);
+        }
+
+        Callable<?> first = switch (order) {
+            case EDIT_THEN_REVIEW -> () -> edit(fixture);
+            case REVIEW_THEN_EDIT, REVIEW_THEN_SUBMIT -> () -> reviewLast(fixture);
+            case SUBMIT_THEN_EDIT, SUBMIT_THEN_REVIEW -> () -> submissions.submit(fixture.id(), fixture.email());
+        };
+        Callable<?> second = switch (order) {
+            case EDIT_THEN_REVIEW -> () -> reviews.review(fixture.id(), fixture.id(), "Sensor1", fixture.email());
+            case REVIEW_THEN_EDIT, SUBMIT_THEN_EDIT -> () -> edit(fixture);
+            case REVIEW_THEN_SUBMIT -> () -> submissions.submit(fixture.id(), fixture.otherEmail());
+            case SUBMIT_THEN_REVIEW -> () -> reviewLast(fixture);
+        };
+
+        var transaction = new TransactionTemplate(transactions);
+        transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var waiting = transaction.execute(status -> {
+                assertThat(jdbc.queryForObject("select @@transaction_isolation", String.class))
+                        .isEqualTo("READ-COMMITTED");
+                call(first);
+                var result = executor.submit(second);
+                awaitSessionLock(fixture.id());
+                assertThat(result.isDone()).isFalse();
+                return result;
+            });
+
+            switch (order) {
+                case EDIT_THEN_REVIEW -> {
+                    var reviewed = (SensorReviewResponse) waiting.get(10, TimeUnit.SECONDS);
+                    assertThat(reviewed.canSubmit()).isFalse();
+                    assertThat(reviewed.reviewedSensorCount()).isEqualTo(6);
+                    assertThat(checked(fixture.id())).isFalse();
+                    assertThat(decision(saved.judgmentId())).isEqualTo("ACTUAL_ANOMALY");
+                }
+                case REVIEW_THEN_SUBMIT -> {
+                    waiting.get(10, TimeUnit.SECONDS);
+                    assertThat(sessionStatus(fixture.id())).isEqualTo("SUBMITTED");
+                }
+                case REVIEW_THEN_EDIT, SUBMIT_THEN_EDIT, SUBMIT_THEN_REVIEW -> {
+                    var expected = order == Sequence.REVIEW_THEN_EDIT
+                            ? JudgmentErrorCode.EQUIPMENT_REVIEW_LOCKED : JudgmentErrorCode.SUBMISSION_LOCKED;
+                    assertThatThrownBy(() -> waiting.get(10, TimeUnit.SECONDS))
+                            .isInstanceOf(ExecutionException.class)
+                            .hasCauseInstanceOf(BusinessException.class)
+                            .satisfies(error -> assertThat(((BusinessException) error.getCause()).getErrorCode())
+                                    .isEqualTo(expected));
+                    assertThat(decision(saved.judgmentId())).isEqualTo("NORMAL");
+                    assertThat(checked(fixture.id())).isTrue();
+                }
+            }
+        }
+    }
+
+    private void awaitSessionLock(long sessionId) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
+        do {
+            Long waits = jdbc.queryForObject("""
+                    select count(*)
+                    from performance_schema.data_lock_waits waits
+                    join performance_schema.data_locks locks
+                      on locks.ENGINE_LOCK_ID = waits.REQUESTING_ENGINE_LOCK_ID
+                     and locks.ENGINE = waits.ENGINE
+                    where locks.OBJECT_SCHEMA = database()
+                      and locks.OBJECT_NAME = 'analysis_sessions'
+                      and locks.INDEX_NAME = 'PRIMARY'
+                      and locks.LOCK_DATA = ?
+                    """, Long.class, Long.toString(sessionId));
+            if (waits > 0) {
+                return;
+            }
+            try {
+                Thread.sleep(25);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(error);
+            }
+        } while (System.nanoTime() < deadline);
+        throw new AssertionError("No MySQL row-lock wait for analysis session " + sessionId);
+    }
+
+    private static Object call(Callable<?> command) {
+        try {
+            return command.call();
+        } catch (Exception error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private Fixture fixture() {
+        long id = IDS.addAndGet(100);
+        String email = insertUser(id);
+        String otherEmail = insertUser(id + 1);
+        jdbc.update("insert into analysis_sessions(session_id,user_id,data_date,status) values(?,?,?,'JUDGING')",
+                id, id, LocalDate.of(2000, 1, 1).plusDays(id));
+        insertResult(id, id, "COMPLETED");
+        insertResult(id, id + 20, "EXCLUDED");
+        insertSensor(id, id, "Target", "normal", false);
+        for (int index = 1; index <= 6; index++) {
+            insertSensor(id, id + index, "Sensor" + index, "unanalyzed", true);
+        }
+        insertSensor(id + 20, id + 20, "Target", "normal", false);
+        return new Fixture(id, email, otherEmail);
+    }
+
+    private String insertUser(long id) {
+        String email = "judgment-" + id + "@example.test";
+        jdbc.update("insert into users(user_id,email,password,name,role) values(?,?,?,?,'USER')",
+                id, email, UUID.randomUUID().toString(), "User " + id);
+        return email;
+    }
+
+    private void insertResult(long session, long equipment, String status) {
+        jdbc.update("insert into equipments(equipment_id,equipment_code,equipment_name) values(?,?,?)",
+                equipment, "TEST-" + equipment, "Fixture");
+        jdbc.update("""
+                insert into uploaded_files
+                (file_id,session_id,equipment_id,original_name,file_path,file_size,uploaded_by,validation_status)
+                values(?,?,?,'fixture','fixture',1,?,'VALID')
+                """, equipment, session, equipment, session);
+        jdbc.update("insert into analysis_results(result_id,session_id,equipment_id,file_id,status) values(?,?,?,?,?)",
+                equipment, session, equipment, equipment, status);
+    }
+
+    private void insertSensor(long result, long sensor, String name, String aiStatus, boolean reviewed) {
+        jdbc.update("""
+                insert into sensor_results
+                (sensor_result_id,result_id,sensor_name,ai_status,reviewed,reviewed_by,reviewed_at)
+                values(?,?,?,?,?,?,?)
+                """, sensor, result, name, aiStatus, reviewed, reviewed ? result : null,
+                reviewed ? LocalDateTime.of(2026, 12, 1, 0, 0) : null);
+    }
+
+    private SensorReviewResponse reviewLast(Fixture fixture) {
+        return reviews.review(fixture.id(), fixture.id(), "Target", fixture.email());
+    }
+
+    private Object edit(Fixture fixture) {
+        return judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.ACTUAL_ANOMALY, fixture.email());
+    }
+
+    private boolean checked(long id) {
+        return jdbc.queryForObject("select reviewed from sensor_results where sensor_result_id=?", Boolean.class, id);
+    }
+
+    private String sessionStatus(long id) {
+        return jdbc.queryForObject("select status from analysis_sessions where session_id=?", String.class, id);
+    }
+
+    private String decision(long id) {
+        return jdbc.queryForObject("select judgment from judgments where judgment_id=?", String.class, id);
+    }
+
+    enum Sequence {
+        EDIT_THEN_REVIEW, REVIEW_THEN_EDIT, REVIEW_THEN_SUBMIT, SUBMIT_THEN_EDIT, SUBMIT_THEN_REVIEW
+    }
+
+    private record Fixture(long id, String email, String otherEmail) {
+    }
+}
