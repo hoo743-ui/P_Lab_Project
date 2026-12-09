@@ -82,6 +82,94 @@ public class AnalysisSession extends BaseTimeEntity {
         return new AnalysisSession(userId, dataDate);
     }
 
+    // 분석 요청 및 대기 상태 변경
+    public void queue(Long userId) {
+        if (status != Status.UPLOADING && status != Status.FAILED) {
+            throw new IllegalStateException("분석을 요청할 수 없는 상태입니다.");
+        }
+
+        this.status = Status.QUEUED;
+        this.analyzedBy = userId;
+        this.queuedAt = LocalDateTime.now();
+        this.startedAt = null;
+        this.analyzedAt = null;
+
+        this.failureCode = null;
+        this.failureReason = null;
+        this.failureFileId = null;
+
+        this.aiSummary = null;
+        this.summaryStatus = SummaryStatus.PENDING;
+    }
+
+    // AI 분석 시작
+    public void startAnalysis() {
+        if (status != Status.QUEUED) {
+            throw new IllegalStateException("분석 대기 상태가 아닙니다.");
+        }
+
+        this.status = Status.PROCESSING;
+        this.startedAt = LocalDateTime.now();
+    }
+
+    // AI 분석 완료 및 판정 단계 이동
+    public void completeAnalysis() {
+        if (status != Status.PROCESSING) {
+            throw new IllegalStateException("분석 진행 상태가 아닙니다.");
+        }
+
+        this.status = Status.JUDGING;
+        this.analyzedAt = LocalDateTime.now();
+    }
+
+    // 분석 실패 처리
+    public void failAnalysis(
+        String failureCode,
+        String failureReason,
+        Long failureFileId
+    ) {
+        if (status != Status.PROCESSING && status != Status.QUEUED) {
+            throw new IllegalStateException("분석 실패를 처리할 수 없는 상태입니다.");
+        }
+
+        this.status = Status.FAILED;
+        this.failureCode = failureCode;
+        this.failureReason = failureReason;
+        this.failureFileId = failureFileId;
+    }
+
+    // 관리자에게 분석 결과 전송
+    public void submit(Long userId) {
+        submit(userId, LocalDateTime.now());
+    }
+
+    public void submit(Long userId, LocalDateTime submittedAt) {
+        if (status != Status.JUDGING) {
+            throw new IllegalStateException(
+                "결과를 전송할 수 없는 상태입니다."
+            );
+        }
+
+        this.status = Status.SUBMITTED;
+
+        if (this.submittedAt == null) {
+            this.submittedBy = userId;
+            this.submittedAt = submittedAt;
+        }
+    }
+
+    // AI 종합 설명 생성 성공
+    public void completeSummary(String summary) {
+        this.aiSummary = summary;
+        this.summaryStatus = SummaryStatus.SUCCESS;
+    }
+
+    // AI 종합 설명 생성 실패
+    public void failSummary() {
+        this.summaryStatus = SummaryStatus.FAILED;
+    }
+
+
     public enum Status {
         UPLOADING,
         QUEUED,
