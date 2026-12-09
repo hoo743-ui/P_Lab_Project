@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SensorReviewService {
 
     private final JudgmentRepository judgments;
+    private final JudgmentSubmissionReadiness submissionReadiness;
     private final UserService userService;
     private final Optional<JudgmentAnalysisGateway> analysisGateway;
 
@@ -49,10 +50,7 @@ public class SensorReviewService {
         var now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
         var reviewedAt = gateway.markReviewedIfNeeded(sensor.id(), actor.id(), now);
         var progress = gateway.getReviewProgress(analysisId);
-        var requiredIds = progress.judgmentRequiredSensorIds();
-        boolean canSubmit = progress.totalSensorCount() > 0
-                && progress.reviewedSensorCount() == progress.totalSensorCount()
-                && (requiredIds.isEmpty() || judgments.countBySensorResultIdIn(requiredIds) == requiredIds.size());
+        boolean canSubmit = submissionReadiness.blockingError(progress).isEmpty();
         return new SensorReviewResponse(analysisId, equipmentId, sensor.key(), true, reviewedAt.toInstant(ZoneOffset.UTC),
                 progress.reviewedSensorCount(), progress.totalSensorCount(), canSubmit);
     }

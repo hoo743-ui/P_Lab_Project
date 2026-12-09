@@ -25,6 +25,12 @@ public interface JudgmentAnalysisGateway {
     /** Under the session lock, count sensors with results, including UNANALYZED and excluding excluded equipment. */
     ReviewProgress getReviewProgress(long analysisId);
 
+    /** In READ_COMMITTED, lock the same analysis_sessions row used by findForUpdate before reading state. */
+    Optional<SubmissionState> findSubmissionForUpdate(long analysisId);
+
+    /** Under the caller's session lock, persist SUBMITTED and return the saved first submitter and time. */
+    SubmittedAnalysis submit(long analysisId, long submittedBy, LocalDateTime submittedAt);
+
     /** Read report, review status, and saved explanations without taking the write lock. */
     Optional<JudgmentReport> findJudgmentReport(long analysisId);
 
@@ -36,6 +42,12 @@ public interface JudgmentAnalysisGateway {
     }
 
     record ReviewProgress(long reviewedSensorCount, long totalSensorCount, Set<Long> judgmentRequiredSensorIds) {
+    }
+
+    record SubmissionState(boolean reportOpen, Optional<SubmittedAnalysis> submitted) {
+    }
+
+    record SubmittedAnalysis(long submittedBy, LocalDateTime submittedAt) {
     }
 
     record JudgmentReport(boolean reportOpen, boolean submitted, List<ReportSensor> sensors) {
