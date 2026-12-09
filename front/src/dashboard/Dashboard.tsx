@@ -87,7 +87,7 @@ export default function Dashboard() {
             <div className="bars"><i /><i /><i /></div>
             <div className="counts">{/* TODO: 정탐·오경보·탐지 놓침은 현장 대시보드 API에 없다(통계 API는 관리자 전용). 값이 정해지면 연결 */}
             <span>정탐 0</span><span>오경보 0</span><span>탐지 놓침 0</span></div>
-            <p>설비 3대의 센서 7개씩을 모두 판정하면 AI 경보와 비교해 설비 결과가 나옵니다.</p>
+            <p>설비 3대의 센서 7개씩을 모두 판정하면<br />AI 경보와 비교해 설비 결과가 나옵니다.</p>
           </Card>
 
           <Card className="stat">
