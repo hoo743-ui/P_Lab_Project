@@ -4,6 +4,7 @@ import { setUnauthorizedHandler } from './api/client'
 import Landing from './landing/Landing'
 import Login from './login/Login'
 import Dashboard from './dashboard/Dashboard'
+import Analyze from './analyze/Analyze'
 import RequireAuth from './components/RequireAuth'
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/analyze" element={<Analyze />} />
       </Route>
     </Routes>
   )
