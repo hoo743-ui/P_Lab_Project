@@ -1,6 +1,12 @@
 package com.plab.backend.analysis;
 
+import com.plab.backend.global.exception.BusinessException;
+import com.plab.backend.global.exception.CommonErrorCode;
+
+
 import com.plab.backend.analysis.dto.AnalysisStatusResponse;
+import com.plab.backend.equipment.Equipment;
+import com.plab.backend.equipment.EquipmentRepository;
 import com.plab.backend.upload.AnalysisSession;
 import com.plab.backend.upload.AnalysisSessionRepository;
 import com.plab.backend.upload.UploadedFile;
@@ -38,6 +44,7 @@ public class AnalysisQueryService {
     private final AnomalyIntervalRepository anomalyIntervalRepository;
     private final AnomalyScoreRepository anomalyScoreRepository;
     private final CsvStorageService csvStorageService;
+    private final EquipmentRepository equipmentRepository;
 
     // 분석 진행 상태 조회
     public AnalysisStatusResponse getStatus(Long sessionId) {
@@ -118,8 +125,7 @@ public class AnalysisQueryService {
 
         return sessionRepository.findById(sessionId)
             .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "분석 세션을 찾을 수 없습니다."
+                new BusinessException(CommonErrorCode.NOT_FOUND, "분석 세션을 찾을 수 없습니다."
                 )
             );
     }
@@ -136,8 +142,7 @@ public class AnalysisQueryService {
                 equipmentId
             )
             .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "호기 분석 결과를 찾을 수 없습니다."
+                new BusinessException(CommonErrorCode.NOT_FOUND, "호기 분석 결과를 찾을 수 없습니다."
                 )
             );
     }
@@ -157,6 +162,8 @@ public class AnalysisQueryService {
             equipments = new ArrayList<>();
 
         for (AnalysisResult result : results) {
+
+            Equipment equipment = findEquipment(result.getEquipmentId());
 
             int totalSensorCount = Math.toIntExact(
                 sensorResultRepository.countByResultId(
@@ -179,8 +186,8 @@ public class AnalysisQueryService {
                 new AnalysisDetailResponse.EquipmentResult(
                     result.getId(),
                     result.getEquipmentId(),
-                    null,
-                    null,
+                    equipment.getCode(),
+                    equipment.getName(),
                     result.getStatus(),
                     result.getAiStatus(),
                     result.getDataStatus(),
@@ -221,6 +228,8 @@ public class AnalysisQueryService {
 
         AnalysisResult result =
             findResult(sessionId, equipmentId);
+
+        Equipment equipment = findEquipment(equipmentId);
 
         List<SensorResult> sensors =
             sensorResultRepository
@@ -281,8 +290,8 @@ public class AnalysisQueryService {
             result.getId(),
             result.getEquipmentId(),
 
-            null,
-            null,
+            equipment.getCode(),
+            equipment.getName(),
             session.getDataDate(),
 
             result.getStatus(),
@@ -328,7 +337,7 @@ public class AnalysisQueryService {
             findResult(sessionId, equipmentId);
 
         if (!"COMPLETED".equals(result.getStatus())) {
-            throw new IllegalStateException(
+            throw new BusinessException(CommonErrorCode.CONFLICT,
                 "완료된 분석 결과만 조회할 수 있습니다."
             );
         }
@@ -339,8 +348,7 @@ public class AnalysisQueryService {
                 sensorName
             )
             .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "존재하지 않는 센서입니다."
+                new BusinessException(CommonErrorCode.NOT_FOUND, "존재하지 않는 센서입니다."
                 )
             );
 
@@ -350,8 +358,7 @@ public class AnalysisQueryService {
                 sessionId
             )
             .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "원본 CSV 파일을 찾을 수 없습니다."
+                new BusinessException(CommonErrorCode.NOT_FOUND, "원본 CSV 파일을 찾을 수 없습니다."
                 )
             );
 
@@ -437,8 +444,7 @@ public class AnalysisQueryService {
                 String header = reader.readLine();
 
                 if (header == null) {
-                    throw new IllegalArgumentException(
-                        "CSV 파일이 비어 있습니다."
+                    throw new BusinessException(CommonErrorCode.CSV_INVALID, "CSV 파일이 비어 있습니다."
                     );
                 }
 
@@ -465,8 +471,7 @@ public class AnalysisQueryService {
                 }
 
                 if (timestampIndex < 0 || sensorIndex < 0) {
-                    throw new IllegalArgumentException(
-                        "CSV에 필요한 센서 열이 없습니다."
+                    throw new BusinessException(CommonErrorCode.CSV_INVALID, "CSV에 필요한 센서 열이 없습니다."
                     );
                 }
 
@@ -484,8 +489,7 @@ public class AnalysisQueryService {
                         timestampIndex,
                         sensorIndex
                     )) {
-                        throw new IllegalArgumentException(
-                            "CSV 데이터 형식이 잘못되었습니다."
+                        throw new BusinessException(CommonErrorCode.CSV_INVALID, "CSV 데이터 형식이 잘못되었습니다."
                         );
                     }
 
@@ -511,9 +515,8 @@ public class AnalysisQueryService {
 
         } catch (IOException e) {
 
-            throw new IllegalStateException(
-                "원본 CSV를 읽을 수 없습니다.",
-                e
+            throw new BusinessException(CommonErrorCode.INTERNAL_ERROR,
+                "원본 CSV를 읽을 수 없습니다."
             );
         }
 
@@ -604,4 +607,11 @@ public class AnalysisQueryService {
 
         return trends;
     }
+    // 설비 기본 정보 조회
+    private Equipment findEquipment(Long equipmentId) {
+        return equipmentRepository.findById(equipmentId)
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "설비를 찾을 수 없습니다."
+            ));
+    }
+
 }
