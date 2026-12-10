@@ -7,26 +7,29 @@ import PageTitle from '../components/PageTitle'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import { dates, SENSORS } from '../dashboard/Dashboard'
+import { todayIso } from '../api/dashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 import emptyLine from '../dashboard/assets/sensor-empty.svg'
 import '../dashboard/dashboard.css'
 import './admin.css'
 
 const EQUIPMENTS = ['1호기', '2호기', '3호기']
 const HOURS = ['00:00', '06:00', '12:00', '18:00', '24:00']
-// 관리자 대시보드 API(GET /api/dashboard/admin)가 준비되기 전까지 "분석 전" 상태를 하드코딩한다. API가 오면 이 값들을 응답으로 바꾼다.
-const MAINTENANCE_HISTORY = 0 // 응답이 없으면 0건
+const RISK: Record<string, string> = { NORMAL: '정상', WARNING: '주의', DANGER: '위험' }
 
-function today() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-// 분석 전 상태의 관리자 홈(Figma 13).
+// 관리자 홈(Figma 13). GET /api/dashboard/admin 응답으로 설비 상태와 정비 이력 건수를 채운다.
+// 판정 현황·정탐·오경보 등은 통계 API(GET /api/statistics/judgments)를 연결할 때 채운다.
 export default function AdminHome() {
   const navigate = useNavigate()
   const user = useAuthUser()
   const [eq, setEq] = useState(EQUIPMENTS[0])
-  const { date, record } = dates(today())
+  const { data, error } = useAdminDashboard()
+  const { date, record } = dates(todayIso())
+
+  if (error) return <div className="home"><p style={{ padding: 40 }}>관리자 현황을 불러오지 못했습니다. {error}</p></div>
+  if (!data) return <div className="home" />
+
+  const analyzed = !!data.analysis // 판정 제출까지 끝난 세션이 있을 때만 채워진다
 
   return (
     <div className="home admin">
@@ -40,7 +43,7 @@ export default function AdminHome() {
             <div className="todo-item">
               <div>
                 <h3>정비 기록 관리</h3>
-                <p>진행 중인 요청 없음 · 정비 이력 {MAINTENANCE_HISTORY}건 (수정·삭제 가능)</p>
+                <p>{data.maintenance.submitted ? `정비 기록 ${data.maintenance.submitted}건 확인 대기` : '진행 중인 요청 없음'} · 정비 이력 {data.maintenance.confirmed}건 (수정·삭제 가능)</p>
               </div>
               <Button variant="outline" onClick={() => navigate('/maintenance')}>정비 기록 열기</Button>
             </div>
@@ -49,9 +52,9 @@ export default function AdminHome() {
 
         <div className="summary">
           <section className="home-hero">
-            <span className="home-chip">대기 중</span>
-            <h2>오늘 분석 결과가<br />아직 없습니다</h2>
-            <p>현장 사용자가 설비 3대의 파일을 올려 분석하면<br />이곳이 열립니다.</p>
+            <span className="home-chip">{analyzed ? '판정 제출 완료' : '대기 중'}</span>
+            <h2>{analyzed ? <>오늘 판정 결과가<br />도착했습니다</> : <>오늘 분석 결과가<br />아직 없습니다</>}</h2>
+            <p>{analyzed ? <>설비 3대의 결과를 확인할 수 있습니다.</> : <>현장 사용자가 설비 3대의 파일을 올려 분석하고 판정을 제출하면<br />이곳이 열립니다.</>}</p>
             <Button variant="outline" disabled>분석 결과 보기</Button>
           </section>
 
@@ -65,9 +68,9 @@ export default function AdminHome() {
 
           <Card className="stat">
             <div className="stat-head"><h2>설비 3대 하루 상태</h2><span className="pill">설비별 센서 7개</span></div>
-            <div className="big">–<small> 분석 전</small></div>
+            <div className="big">{analyzed ? data.equipments.length : '–'}<small> {analyzed ? '/ 3 설비' : '분석 전'}</small></div>
             <div className="eq-label">설비 3대</div>
-            <div className="eq-chips">{EQUIPMENTS.map((e) => <span key={e}>{e}</span>)}</div>
+            <div className="eq-chips">{analyzed ? data.equipments.map((e) => <span key={e.equipment_id}>{e.equipment_name}{e.risk_level ? ` · ${RISK[e.risk_level] ?? e.risk_level}` : ''}</span>) : EQUIPMENTS.map((e) => <span key={e}>{e}</span>)}</div>
           </Card>
         </div>
 
