@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import logo from '../landing/assets/logo.svg'
 import Button from './Button'
 import './components.css'
@@ -13,10 +14,10 @@ type Props = {
 export default function AppHeader({ date, record, role, initial, onLogout }: Props) {
   return (
     <header className="ui-header">
-      <div className="brand">
+      <Link to="/dashboard" className="brand" aria-label="대시보드로 이동">
         <img src={logo} width={26} height={26} alt="" />
         설비 아침 리포트
-      </div>
+      </Link>
       <div className="tabs">
         <div>
           <span>{date}</span>

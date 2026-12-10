@@ -41,15 +41,13 @@
 .eq-toggle button { width: 90px; padding: 6px 16px; border: 0; border-radius: 999px; background: none; font: 400 14.08px/22.528px 'Noto Sans KR', sans-serif; color: #3e5893; cursor: pointer; }
 .eq-toggle button.on { background: var(--ink); color: #fff; }
 
-.records .row { display: grid; grid-template-columns: 190px 1fr 96px; gap: 16px; align-items: center; padding: 12px 8px; margin: 0 -8px; border-top: 1px solid #e1e3e9; border-radius: 12px; }
-.records .row.head { border: 0; padding: 0 8px 8px; font-size: 12.16px; line-height: 19.456px; color: var(--sub); }
-.records .row b { display: block; font-weight: 600; font-size: 15px; line-height: 24px; }
-.records .row small { font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
-.records .row img { width: 100%; height: 42px; display: block; }
-.records .state { text-align: right; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
-.records .head .state { font-size: 12.16px; }
-.hours { display: flex; justify-content: space-between; font-size: 12.48px; line-height: 19.968px; }
-.group { padding: 13px 0 6px; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
-.group b { margin-right: 6px; font-weight: 600; font-size: 13.44px; color: var(--ink); }
 .home .ui-title p { max-width: none; }
-.table { display: flex; flex-direction: column; }
+.bars i.bad { background: #b10c2a; }
+.bars i.ok { background: var(--brand); }
+.eqres { display: flex; flex-direction: column; gap: 6px; font-size: 13.44px; line-height: 21.504px; }
+.stat p.sub { color: var(--sub); }
+.eq-chips span.bad { background: #f6dde2; color: #b10c2a; font-weight: 700; box-shadow: inset 0 0 0 1.5px #b10c2a; }
+.swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 8px; background: #f6dde2; box-shadow: inset 0 0 0 1.5px #b10c2a; vertical-align: -2px; }
+.todo-row.one { grid-template-columns: 1fr; }
+.st-row.click { cursor: pointer; }
+.st-row.click:hover { background: #f4f5f8; }
