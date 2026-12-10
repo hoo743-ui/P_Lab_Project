@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +26,28 @@ class JudgmentRepositoryTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private JudgmentService judgmentService;
+
+    @Test
+    void findsSummariesByJudgmentIdAndOmitsMissingIds() {
+        var first = judgmentRepository.saveAndFlush(
+                Judgment.create(SENSOR_RESULT_ID, FIELD_USER_ID, Judgment.Decision.NORMAL, JUDGED_AT));
+        var second = judgmentRepository.saveAndFlush(
+                Judgment.create(SENSOR_RESULT_ID + 1, FIELD_USER_ID, Judgment.Decision.NORMAL, JUDGED_AT));
+        second.update(ADMIN_ID, Judgment.Decision.ACTUAL_ANOMALY, JUDGED_AT.plusMinutes(1));
+        judgmentRepository.flush();
+        entityManager.clear();
+
+        assertThat(judgmentService.findSummariesByIds(List.of(first.getId(), Long.MAX_VALUE, second.getId())))
+                .hasSize(2)
+                .containsEntry(first.getId(),
+                        new JudgmentService.JudgmentSummary(SENSOR_RESULT_ID, Judgment.Decision.NORMAL))
+                .containsEntry(second.getId(),
+                        new JudgmentService.JudgmentSummary(SENSOR_RESULT_ID + 1, Judgment.Decision.ACTUAL_ANOMALY));
+        assertThat(judgmentService.findSummariesByIds(List.of())).isEmpty();
+    }
 
     @Test
     void findsBySensorResultAndKeepsIdAfterUpdate() {
