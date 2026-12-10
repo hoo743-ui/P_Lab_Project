@@ -408,6 +408,52 @@ public class AnalysisQueryService {
             equipments
         );
     }
+    // 점검 및 정비 연동용 센서 결과 내부 조회
+    public List<InspectionSensorDetail> findInspectionSensorDetailsByIds(
+        List<Long> sensorResultIds
+    ) {
+        if (sensorResultIds == null || sensorResultIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<SensorResult> sensors =
+            sensorResultRepository.findAllById(sensorResultIds);
+
+        List<Long> resultIds = sensors.stream()
+            .map(SensorResult::getResultId)
+            .distinct()
+            .toList();
+
+        java.util.Map<Long, AnalysisResult> results =
+            new java.util.HashMap<>();
+
+        for (AnalysisResult result : resultRepository.findAllById(resultIds)) {
+            results.put(result.getId(), result);
+        }
+
+        return sensors.stream()
+            .map(sensor -> {
+                AnalysisResult result = results.get(sensor.getResultId());
+
+                if (result == null) {
+                    throw new BusinessException(
+                        CommonErrorCode.NOT_FOUND,
+                        "호기 분석 결과를 찾을 수 없습니다."
+                    );
+                }
+
+                return new InspectionSensorDetail(
+                    sensor.getId(),
+                    result.getSessionId(),
+                    result.getEquipmentId(),
+                    sensor.getSensorName(),
+                    result.getHealthIndex(),
+                    result.getRiskLevel(),
+                    result.getDataStatus()
+                );
+            })
+            .toList();
+    }
     public SensorSeriesResponse getSensorSeries(
         Long sessionId,
         Long equipmentId,
