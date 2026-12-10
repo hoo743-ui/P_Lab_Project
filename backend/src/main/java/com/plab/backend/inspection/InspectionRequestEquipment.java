@@ -34,4 +34,10 @@ public class InspectionRequestEquipment extends BaseTimeEntity {
 
     protected InspectionRequestEquipment() {
     }
+
+    InspectionRequestEquipment(long requestId, long sessionId, long equipmentId) {
+        this.requestId = requestId;
+        this.sessionId = sessionId;
+        this.equipmentId = equipmentId;
+    }
 }

@@ -4,7 +4,16 @@ import { setUnauthorizedHandler } from './api/client'
 import Landing from './landing/Landing'
 import Login from './login/Login'
 import Dashboard from './dashboard/Dashboard'
-import RequireAuth from './components/RequireAuth'
+import AdminHome from './admin/AdminHome'
+import Analyze from './analyze/Analyze'
+import Maintenance from './maintenance/Maintenance'
+import Report from './report/Report'
+import RequireAuth, { useAuthUser } from './components/RequireAuth'
+
+// 같은 /dashboard 주소에서 역할에 따라 관리자 홈 또는 현장 사용자 홈을 보여 준다.
+function Home() {
+  return useAuthUser().role === 'ADMIN' ? <AdminHome /> : <Dashboard />
+}
 
 export default function App() {
   const navigate = useNavigate()
@@ -20,7 +29,10 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Home />} />
+        <Route path="/analyze" element={<Analyze />} />
+        <Route path="/report/:analysisId" element={<Report />} />
+        <Route path="/maintenance" element={<Maintenance />} />
       </Route>
     </Routes>
   )

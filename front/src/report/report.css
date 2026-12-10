@@ -1,0 +1,15 @@
+/* 값은 Figma 05 리포트 확인하기(311:70), 05-a(323:262), 05-b(323:334)에서 가져왔다. */
+.rrows { display: flex; flex-direction: column; gap: 12px; }
+.rrow { display: grid; grid-template-columns: 114px 112px 1fr auto; align-items: center; gap: 12px; padding: 20px 28px; border: 2px solid var(--alert-line); }
+.rrow h3 { margin: 0; font-size: 15px; line-height: 24px; }
+.rrow p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.rbadge { justify-self: start; padding: 3px 16px; border-radius: 999px; background: #f7dce2; color: #b3182c; font-weight: 700; font-size: 12.8px; line-height: 20.48px; white-space: nowrap; }
+.rrow.part { border-color: #e8b53a; background: #fffbee; }
+.rrow.part .rbadge { background: #fff0c2; color: #9a5b00; }
+.rrow.done { border-color: #e1e3e9; background: #f3f4f7; }
+.rrow.done .rbadge { background: #e3e8f3; color: #3e5893; }
+
+.rsend { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.rsend h2 { display: flex; justify-content: space-between; margin: 0; font-size: 16px; line-height: 26px; }
+.rsend h2 span { font-weight: 400; font-size: 12.8px; color: var(--sub); }
+.rsend p { margin: 0; font-weight: 600; font-size: 13.44px; line-height: 21.504px; color: #3e5893; }
