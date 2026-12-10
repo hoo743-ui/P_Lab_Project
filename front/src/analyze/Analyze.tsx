@@ -10,7 +10,7 @@ import AnalysisWait from './AnalysisWait'
 import { startAnalysis } from '../api/analyses'
 import { ApiError } from '../api/client'
 import { uploadCsv, type UploadedFileResult, type UploadResult } from '../api/uploads'
-import { useFieldDashboard } from '../dashboard/useFieldDashboard'
+import { todayIso } from '../api/dashboard'
 import { dates, SENSORS } from '../dashboard/Dashboard'
 import './analyze.css'
 
@@ -48,19 +48,16 @@ type Slot = { file: File; name: ReturnType<typeof checkName>; run: 'skip' | 'wai
 export default function Analyze() {
   const navigate = useNavigate()
   const user = useAuthUser()
-  const { data, error } = useFieldDashboard()
   const [slots, setSlots] = useState<(Slot | null)[]>([null, null, null])
   const inputs = useRef<(HTMLInputElement | null)[]>([])
   // 분석을 시작하면 주소(?analysis=ID)에 담아, 새로고침해도 대기 화면으로 돌아온다. 분석 ID는 업로드 ID와 같은 값이다.
   const [params, setParams] = useSearchParams()
   const run = Number(params.get('analysis')) || null
+  const [redo, setRedo] = useState<number[]>([]) // 분석이 실패해 CSV를 다시 올려야 하는 호기(1~3). 다시 올려 검증을 통과하면 빠진다
   const [starting, setStarting] = useState(false)
   const [startErr, setStartErr] = useState('')
 
-  if (error) return <div className="home"><p style={{ padding: 40 }}>화면을 불러오지 못했습니다. {error}</p></div>
-  if (!data) return <div className="home" />
-
-  const { date, record, ymd } = dates(data.date)
+  const { date, record, ymd } = dates(todayIso())
   const set = (i: number, v: Slot | null) => setSlots((prev) => prev.map((p, j) => (j === i ? v : p)))
   // 서버 응답이 올 때 그 칸의 파일이 아직 같은 파일일 때만 반영한다(빼거나 바꾼 뒤 늦게 온 응답 무시).
   const patch = (i: number, file: File, v: Partial<Slot>) => setSlots((prev) => prev.map((p, j) => (j === i && p?.file === file ? { ...p, ...v } : p)))
@@ -72,6 +69,7 @@ export default function Analyze() {
       const id = i + 1 // 첫 번째 칸=1호기=설비 ID 1
       const up = await uploadCsv(name.date, id, file)
       const res = up.files.find((f) => f.equipment_id === id)
+      if (res?.validation_status === 'VALID') setRedo((r) => r.filter((n) => n !== id))
       patch(i, file, res ? { run: 'done', up, res } : { run: 'fail', error: '서버 응답에 파일이 없습니다' })
     } catch (e) {
       // 409 = 그 날짜의 분석이 이미 시작돼 서버가 파일을 받지 않는 상태
@@ -87,7 +85,7 @@ export default function Analyze() {
   const bad = rows.flatMap((r, i) => (r && r.run !== 'wait' && !valid(r) ? [`${EQUIPMENTS[i]} 파일을 확인해 주세요. ${r.why}.`] : []))
   const checking = rows.some((r) => r?.run === 'wait')
   const sameSession = new Set(rows.map((r) => r?.up?.upload_id)).size === 1 // 3개 파일이 같은 날짜(같은 업로드)로 묶였는지
-  const ready = okCount === 3 && sameSession
+  const ready = okCount === 3 && sameSession && redo.length === 0
   const conflict = rows.find((r) => r?.conflict)
   const resumeId = Number(conflict && sessionStorage.getItem(`analysis:${conflict.name.date}`)) || null
   const start = async () => {
@@ -117,7 +115,7 @@ export default function Analyze() {
           {STEPS.map((s, i) => <li key={s} className={run ? (i === 2 ? 'on' : 'first') : i === 0 ? 'first' : i === 1 ? 'on' : ''}>{s}</li>)}
         </ol>
 
-        {run ? <AnalysisWait analysisId={run} onBack={() => setParams({})} /> : <>
+        {run ? <AnalysisWait analysisId={run} onBack={(failed) => { setRedo(failed); setParams({}) }} /> : <>
         <div className="drops">
           {EQUIPMENTS.map((e, i) => {
             const r = rows[i]
@@ -173,8 +171,8 @@ export default function Analyze() {
             <b>설비별 아날로그 센서 7개 (1·2·3호기 동일)</b>
             <div>{SENSORS.map((s) => <span key={s.code}>{s.code}<small>{s.unit}</small></span>)}</div>
           </div>
-          <p className={conflict || bad.length ? 'hint err' : ready ? 'hint ok' : 'hint'}>
-            {conflict ? '이 날짜는 이미 분석이 시작되어 파일을 올릴 수 없습니다. 진행 중인 분석을 이어서 보거나, 다른 날짜의 파일을 올려 주세요.' : bad.length ? `${bad.join(' ')} 해당 파일을 빼고 다시 올리면 분석을 시작할 수 있습니다.` : okCount === 3 && !sameSession ? '3개 파일의 날짜가 서로 다릅니다. 같은 날짜의 파일로 다시 올려 주세요.' : ready ? '3개 설비 모두 행 수·호기·날짜·센서 컬럼 검사를 통과했습니다. 분석을 시작하면 오늘은 다시 올릴 수 없습니다.' : checking ? '서버에서 파일을 확인하고 있습니다.' : '설비별 CSV 3개를 모두 올리면 서버가 행 수·호기·날짜·센서 컬럼을 확인합니다.'}
+          <p className={conflict || bad.length || redo.length ? 'hint err' : ready ? 'hint ok' : 'hint'}>
+            {conflict ? '이 날짜는 이미 분석이 시작되어 파일을 올릴 수 없습니다. 진행 중인 분석을 이어서 보거나, 다른 날짜의 파일을 올려 주세요.' : bad.length ? `${bad.join(' ')} 해당 파일을 빼고 다시 올리면 분석을 시작할 수 있습니다.` : okCount === 3 && !sameSession ? '3개 파일의 날짜가 서로 다릅니다. 같은 날짜의 파일로 다시 올려 주세요.' : redo.length ? `분석에 실패한 ${redo.map((n) => `${n}호기`).join('·')} CSV를 빼고 다시 올려야 분석을 시작할 수 있습니다.` : ready ? '3개 설비 모두 행 수·호기·날짜·센서 컬럼 검사를 통과했습니다. 분석을 시작하면 오늘은 다시 올릴 수 없습니다.' : checking ? '서버에서 파일을 확인하고 있습니다.' : '설비별 CSV 3개를 모두 올리면 서버가 행 수·호기·날짜·센서 컬럼을 확인합니다.'}
           </p>
           {resumeId && <div><Button variant="outline" onClick={() => setParams({ analysis: String(resumeId) })}>진행 중인 분석 화면으로 이동</Button></div>}
           {startErr && <p className="hint err">{startErr}</p>}
