@@ -6,6 +6,8 @@ import AppHeader from '../components/AppHeader'
 import PageTitle from '../components/PageTitle'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import AnalysisWait from './AnalysisWait'
+import { startAnalysis } from '../api/analyses'
 import { uploadCsv, type UploadedFileResult, type UploadResult } from '../api/uploads'
 import { useFieldDashboard } from '../dashboard/useFieldDashboard'
 import { dates, SENSORS } from '../dashboard/Dashboard'
@@ -41,13 +43,16 @@ const SERVER_WHY: Record<string, string> = {
 // 칸마다 파일 1개의 상태. skip=이름 오류로 올리지 않음, wait=서버 검사 중, done=서버 검사 끝, fail=올리기 실패
 type Slot = { file: File; name: ReturnType<typeof checkName>; run: 'skip' | 'wait' | 'done' | 'fail'; up?: UploadResult; res?: UploadedFileResult; error?: string }
 
-// 분석하기 화면(파일 올리기). 고른 파일은 이름 형식을 보고 바로 서버(POST /api/uploads)로 올려 검사 결과를 표에 보여준다. '분석 시작'은 분석 API를 연결할 때 붙인다.
+// 분석하기 화면(파일 올리기). 고른 파일은 이름 형식을 보고 바로 서버(POST /api/uploads)로 올려 검사 결과를 표에 보여준다. '분석 시작'은 POST /api/analyses로 보내고 분석 대기 화면으로 넘어간다.
 export default function Analyze() {
   const navigate = useNavigate()
   const user = useAuthUser()
   const { data, error } = useFieldDashboard()
   const [slots, setSlots] = useState<(Slot | null)[]>([null, null, null])
   const inputs = useRef<(HTMLInputElement | null)[]>([])
+  const [run, setRun] = useState<{ uploadId: number; analysisId: number } | null>(null) // 분석을 시작하면 채워진다
+  const [starting, setStarting] = useState(false)
+  const [startErr, setStartErr] = useState('')
 
   if (error) return <div className="home"><p style={{ padding: 40 }}>화면을 불러오지 못했습니다. {error}</p></div>
   if (!data) return <div className="home" />
@@ -78,18 +83,33 @@ export default function Analyze() {
   const checking = rows.some((r) => r?.run === 'wait')
   const sameSession = new Set(rows.map((r) => r?.up?.upload_id)).size === 1 // 3개 파일이 같은 날짜(같은 업로드)로 묶였는지
   const ready = okCount === 3 && sameSession
+  const start = async () => {
+    const uploadId = rows[0]?.up?.upload_id
+    if (!uploadId) return
+    setStarting(true)
+    setStartErr('')
+    try {
+      const r = await startAnalysis(uploadId)
+      setRun({ uploadId, analysisId: r.analysis_id })
+    } catch (e) {
+      setStartErr(e instanceof Error ? e.message : '분석을 시작하지 못했습니다')
+    } finally {
+      setStarting(false)
+    }
+  }
 
   return (
     <div className="home analyze">
       <AppHeader date={date} record={`${record} 운행 기록`} role={ROLE_LABEL[user.role]} initial={user.name.slice(0, 1)} onLogout={() => logout().finally(() => navigate('/login'))} />
       <main>
         <Button variant="light" className="back" onClick={() => navigate('/dashboard')}>뒤로가기</Button>
-        <PageTitle title="분석하기" description={`1호기·2호기·3호기가 어제(${record}) 00:00부터 24:00까지 10초 간격으로 기록한 CSV를 설비마다 1개씩, 총 3개 올립니다. 모델은 설비마다 센서 7개 컬럼을 모두 씁니다.`} />
+        <PageTitle title="분석하기" description={run ? '1·2·3호기 분석이 진행 중입니다. 3개 설비 분석이 모두 완료되어야 리포트로 이동할 수 있고, 상태는 자동으로 갱신됩니다.' : `1호기·2호기·3호기가 어제(${record}) 00:00부터 24:00까지 10초 간격으로 기록한 CSV를 설비마다 1개씩, 총 3개 올립니다. 모델은 설비마다 센서 7개 컬럼을 모두 씁니다.`} />
 
         <ol className="steps">
-          {STEPS.map((s, i) => <li key={s} className={i === 0 ? 'first' : i === 1 ? 'on' : ''}>{s}</li>)}
+          {STEPS.map((s, i) => <li key={s} className={run ? (i === 2 ? 'on' : 'first') : i === 0 ? 'first' : i === 1 ? 'on' : ''}>{s}</li>)}
         </ol>
 
+        {run ? <AnalysisWait uploadId={run.uploadId} analysisId={run.analysisId} onBack={() => setRun(null)} /> : <>
         <div className="drops">
           {EQUIPMENTS.map((e, i) => {
             const r = rows[i]
@@ -148,8 +168,10 @@ export default function Analyze() {
           <p className={bad.length ? 'hint err' : ready ? 'hint ok' : 'hint'}>
             {bad.length ? `${bad.join(' ')} 해당 파일을 빼고 다시 올리면 분석을 시작할 수 있습니다.` : okCount === 3 && !sameSession ? '3개 파일의 날짜가 서로 다릅니다. 같은 날짜의 파일로 다시 올려 주세요.' : ready ? '3개 설비 모두 행 수·호기·날짜·센서 컬럼 검사를 통과했습니다. 분석을 시작하면 오늘은 다시 올릴 수 없습니다.' : checking ? '서버에서 파일을 확인하고 있습니다.' : '설비별 CSV 3개를 모두 올리면 서버가 행 수·호기·날짜·센서 컬럼을 확인합니다.'}
           </p>
-          <div><Button disabled={!ready}>분석 시작</Button></div>
+          {startErr && <p className="hint err">{startErr}</p>}
+          <div><Button disabled={!ready || starting} onClick={start}>{starting ? '시작하는 중' : '분석 시작'}</Button></div>
         </Card>
+        </>}
       </main>
     </div>
   )

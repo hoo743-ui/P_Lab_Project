@@ -43,3 +43,18 @@
 .frow .wait { color: #737380; }
 .frow > :nth-child(2) { text-align: right; }
 .frow .remove { padding: 6px 14px; font-size: 13.44px; line-height: 21.504px; }
+
+/* 분석 대기(Figma 04 · 390:40, 390:478). 진행 바·남은 시간은 쓰지 않는다. */
+.waits { display: flex; gap: 16px; }
+.wait-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.wait-head { display: flex; align-items: center; justify-content: space-between; }
+.wait-head h3 { margin: 0; font-size: 18px; line-height: 28px; }
+.wait-card .chip { min-width: 96px; box-sizing: border-box; text-align: center; padding: 0 24px; border-radius: 16px; border: 1px solid #acb2c3; background: #fff; font-weight: 700; font-size: 12.8px; line-height: 20.48px; color: var(--ink); }
+.wait-card .chip.completed { background: var(--ink); border-color: var(--ink); color: #fff; }
+.wait-card .chip.failed { border-color: #cc2626; color: #cc2626; }
+.wait-card p { margin: 0; font-weight: 700; font-size: 13.44px; line-height: 21.504px; }
+.wait-status { display: flex; flex-direction: column; gap: 10px; }
+.wait-status h2 small { font-weight: 500; font-size: 12.8px; color: var(--sub); }
+.wait-status p { margin: 0; font-weight: 600; font-size: 13.44px; line-height: 21.504px; }
+.wait-status p.note { color: #737380; }
+.wait-actions { display: flex; gap: 12px; }
