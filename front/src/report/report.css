@@ -13,3 +13,114 @@
 .rsend h2 { display: flex; justify-content: space-between; margin: 0; font-size: 16px; line-height: 26px; }
 .rsend h2 span { font-weight: 400; font-size: 12.8px; color: var(--sub); }
 .rsend p { margin: 0; font-weight: 600; font-size: 13.44px; line-height: 21.504px; color: #3e5893; }
+
+/* 값은 Figma 수정(12/06) 07(302:645), 08(302:2043), 09(302:2484), 10(302:2813)에서 가져왔다. */
+.report .rback { align-self: flex-start; font-size: 13.44px; line-height: 21.504px; color: var(--sub); text-decoration: none; }
+.report h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-weight: 600; font-size: 17.28px; line-height: 21.6px; letter-spacing: -.3456px; }
+.report .muted { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.report .note { align-self: flex-start; padding: 3px 12px; border-radius: 999px; background: #e3e8f3; color: #3e5893; font-weight: 600; font-size: 12.48px; line-height: 19.968px; }
+.report .lead { margin: 0; font-size: 16.8px; line-height: 26.88px; }
+.report .rerr { margin: 0; font-size: 13.44px; line-height: 21.504px; color: #b10c2a; }
+.report .rcta { display: flex; justify-content: flex-end; }
+.report .ui-btn.big { padding: 18px 44px; font-weight: 700; font-size: 17.92px; line-height: 28.672px; box-shadow: 0 14px 17px rgba(48,48,58,.55); }
+.report .ui-btn.big:disabled { box-shadow: none; }
+
+.rchip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 11px; border-radius: 999px; font-weight: 600; font-size: 12.48px; line-height: 19.968px; white-space: nowrap; background: #e3e8f3; color: #3e5893; }
+.rchip i { width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
+.rchip.red { background: #f6dde2; color: #b10c2a; }
+.rchip.gray { background: #f4f5f8; color: var(--sub); }
+
+/* 07 AI 요약 */
+.rsummary { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.rsummary ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; max-width: 566px; font-size: 15px; line-height: 24px; }
+.rsummary li::marker { color: var(--brand); }
+.rrecords { display: flex; flex-direction: column; gap: 8px; }
+
+/* 센서 기록 표(07·10 공용) */
+.stable { display: flex; flex-direction: column; }
+.st-row { display: grid; grid-template-columns: 190px 1fr 96px; gap: 16px; align-items: center; padding: 12px 8px; margin: 0 -8px; border-top: 1px solid #e1e3e9; border-radius: 12px; }
+.st-row.head, .st-row.spans { border: 0; padding: 0 8px 8px; font-size: 12.16px; line-height: 19.456px; color: var(--sub); }
+.st-row.spans { padding: 2px 8px 6px; }
+.st-row b { display: block; font-weight: 600; font-size: 15px; line-height: 24px; }
+.st-row small { font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.st-row .state { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; font-size: 12.16px; }
+.st-row .state small { font-size: 12.5px; line-height: 20px; }
+.st-row .hours { display: flex; justify-content: space-between; font-size: 12.48px; line-height: 19.968px; }
+.spanbar { position: relative; height: 24px; }
+.spanbar div { position: absolute; top: 0; min-width: 6px; }
+.spanbar i { display: block; height: 3.578px; border-radius: 3px; background: #b10c2a; }
+.spanbar b { font-weight: 600; font-size: 11.52px; line-height: 18.432px; color: #b10c2a; white-space: nowrap; }
+.stable .group { padding: 13px 0 6px; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.stable .group b { display: inline; margin-right: 6px; font-weight: 600; font-size: 13.44px; color: var(--ink); }
+.spark { width: 100%; height: 42px; display: block; }
+
+/* 08 센서 판정 */
+.jhead { display: flex; align-items: flex-end; justify-content: space-between; padding: 4px 4px 0; }
+.jhead h1 { margin: 4px 0 0; font-weight: 600; font-size: 34.4px; line-height: 43px; letter-spacing: -1.032px; }
+.jhead p { margin: 0; padding-top: 6px; font-size: 15px; line-height: 24px; color: var(--sub); }
+.jprog { display: grid; grid-template-columns: repeat(7, 48px); gap: 4px; width: 360px; }
+.jprog button { height: 10px; padding: 0; border: 0; border-radius: 3px; background: #dfe2ea; cursor: pointer; }
+.jprog button.bad { background: #b10c2a; }
+.jprog button.ok { background: var(--brand); }
+.jprog button.cause { box-shadow: inset 0 -3px 0 #b10c2a; }
+.jprog button.cur { outline: 2px solid var(--ink); outline-offset: 2px; }
+.jbanner { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 24px; background: #e3e8f3; }
+.jbanner.red { background: #f6dde2; }
+.jbanner p { margin: 0; font-size: 14.72px; line-height: 23.552px; }
+.jrecord h2 span { font-weight: 400; font-size: 13.12px; color: var(--sub); }
+.jpills { display: flex; gap: 6px; flex-wrap: wrap; }
+.jpills button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border: 0; border-radius: 999px; background: #f4f5f8; color: var(--sub); font: 400 13.44px/21.504px 'Noto Sans KR', sans-serif; cursor: pointer; }
+.jpills button.on { background: var(--ink); color: #fff; }
+.jpills i, .rank { display: inline-grid; place-items: center; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; margin-right: 6px; border-radius: 999px; background: #b10c2a; color: #fff; font: 700 11.2px/11.2px 'Noto Sans KR', sans-serif; font-style: normal; }
+.jpills i { margin: 0; }
+.chart { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 16px; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 4px; }
+.jtable { width: 100%; border-collapse: collapse; font-size: 14.4px; line-height: 23.04px; }
+.jtable th { padding: 9px 12px; border-bottom: 1px solid #e1e3e9; text-align: left; font-weight: 500; font-size: 12.8px; color: var(--sub); }
+.jtable th:last-child, .jtable td:last-child { text-align: right; }
+.jtable td { padding: 9px 12px; border-bottom: 1px solid #e1e3e9; }
+.jtable tr:last-child td { border: 0; }
+.jtable td span { color: var(--sub); }
+.jtable tr.hit td:first-child, .jtable tr.hit td:nth-child(2), .jtable tr.hit td:last-child { color: #b10c2a; }
+.jdecide { background: #fff; }
+.jdecide h3 { margin: 0; font-weight: 600; font-size: 16.32px; line-height: 20.4px; }
+.jbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.jbtns button { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 18px; border: 0; border-radius: 16px; background: #f4f5f8; color: var(--ink); font-family: 'Noto Sans KR', sans-serif; text-align: left; cursor: pointer; }
+.jbtns b { font-weight: 600; font-size: 16.8px; line-height: 26.88px; }
+.jbtns span { font-size: 13.12px; line-height: 20.992px; color: var(--sub); }
+.jbtns button.on { background: var(--ink); color: #fff; }
+.jbtns button.on span { color: #fff; }
+.jbtns button.on.bad { background: #b10c2a; }
+.jcompare { display: flex; align-items: center; justify-content: space-between; }
+.jcompare p { margin: 0; font-size: 14.08px; line-height: 22.528px; }
+.jcompare table { border-spacing: 4px; font-size: 12.8px; line-height: 20.48px; }
+.jcompare th { padding: 6px 12px; font-weight: 500; text-align: left; color: var(--sub); }
+.jcompare td { padding: 6px 12px; border-radius: 8px; background: #f4f5f8; text-align: center; color: var(--sub); }
+.jcompare td.on { background: var(--ink); color: #fff; font-weight: 700; }
+.jbar { position: sticky; bottom: 16px; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 24px; border-radius: 999px; background: #fff; box-shadow: 0 10px 15px rgba(48,48,58,.45); }
+.jbar p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.jbar p b { font-size: 16.8px; line-height: 26.88px; color: var(--ink); }
+.jbar div { display: flex; gap: 10px; }
+
+/* 09 판정 끝 */
+.dsum { gap: 16px; }
+.dsum h2 span, .dlist h2 span { font-weight: 400; font-size: 13.12px; color: var(--sub); }
+.dstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.dstats > div { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 24px; background: #fff; }
+.dstats span { font-size: 13.76px; line-height: 22.016px; color: var(--sub); }
+.dstats b { font-weight: 500; font-size: 41.6px; line-height: 41.6px; letter-spacing: -1.664px; }
+.dsum p { margin: 0; font-size: 13.44px; line-height: 21.504px; }
+.dlist { display: flex; flex-direction: column; gap: 12px; }
+.dtable { width: 100%; border-collapse: collapse; }
+.dtable th { padding: 12px; border-bottom: 1px solid #e1e3e9; text-align: left; font-weight: 500; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.dtable td { padding: 12px; border-bottom: 1px solid #e1e3e9; font-size: 14.4px; line-height: 23.04px; }
+.dtable tr:last-child td { border: 0; }
+.dtable td b { display: block; font-size: 14.4px; }
+.dtable td small { font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.dtable td a { color: inherit; text-decoration: none; }
+.dtable td.bad { font-weight: 600; color: #b10c2a; }
+.dtable td.muted { font-size: 13.44px; }
+.report .ui-btn.rbtn { align-self: flex-start; margin-top: 16px; padding: 10px 18px; font-size: 13.44px; line-height: 21.504px; }
+.report .rsend-btns { display: flex; gap: 10px; }

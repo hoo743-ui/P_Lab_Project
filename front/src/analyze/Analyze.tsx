@@ -10,7 +10,7 @@ import AnalysisWait from './AnalysisWait'
 import { startAnalysis } from '../api/analyses'
 import { ApiError } from '../api/client'
 import { uploadCsv, type UploadedFileResult, type UploadResult } from '../api/uploads'
-import { todayIso } from '../api/dashboard'
+import { rememberRecordDate, todayIso } from '../api/dashboard'
 import { dates, SENSORS } from '../dashboard/Dashboard'
 import './analyze.css'
 
@@ -96,6 +96,7 @@ export default function Analyze() {
     try {
       const r = await startAnalysis(uploadId)
       sessionStorage.setItem(`analysis:${rows[0]?.name.date}`, String(r.analysis_id)) // 같은 날짜 업로드가 막혔을 때 이어 가기용
+      if (rows[0]) rememberRecordDate(rows[0].name.date)
       setParams({ analysis: String(r.analysis_id) })
     } catch (e) {
       setStartErr(e instanceof Error ? e.message : '분석을 시작하지 못했습니다')

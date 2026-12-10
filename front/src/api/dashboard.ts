@@ -33,8 +33,17 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 /** 오늘 날짜(헤더에 표시) */
 export const todayIso = () => iso(new Date())
 
-/** 어제 날짜. 분석 세션은 CSV 기록 날짜(어제)로 저장되므로 대시보드도 이 날짜로 조회한다. */
+/** 분석을 시작할 때 쓴 기록 날짜를 오늘 하루 기억해 둔다. CSV가 어제 기록이 아니어도 대시보드가 그 분석을 찾게 한다. */
+export const rememberRecordDate = (date: string) => localStorage.setItem('plab:record-date', JSON.stringify({ on: todayIso(), date }))
+
+/** 기록 날짜. 분석 세션은 CSV 기록 날짜(보통 어제)로 저장되므로 대시보드도 이 날짜로 조회한다. */
 export const recordIso = () => {
+  try {
+    const m = JSON.parse(localStorage.getItem('plab:record-date') ?? 'null') as { on: string; date: string } | null
+    if (m && m.on === todayIso()) return m.date
+  } catch {
+    // 저장값이 깨졌으면 어제 날짜로 돌아간다
+  }
   const d = new Date()
   d.setDate(d.getDate() - 1)
   return iso(d)

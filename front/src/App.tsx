@@ -8,6 +8,9 @@ import AdminHome from './admin/AdminHome'
 import Analyze from './analyze/Analyze'
 import Maintenance from './maintenance/Maintenance'
 import Report from './report/Report'
+import EquipmentResult from './report/EquipmentResult'
+import SensorJudge from './report/SensorJudge'
+import EquipmentDone from './report/EquipmentDone'
 import RequireAuth, { useAuthUser } from './components/RequireAuth'
 
 // 같은 /dashboard 주소에서 역할에 따라 관리자 홈 또는 현장 사용자 홈을 보여 준다.
@@ -32,6 +35,9 @@ export default function App() {
         <Route path="/dashboard" element={<Home />} />
         <Route path="/analyze" element={<Analyze />} />
         <Route path="/report/:analysisId" element={<Report />} />
+        <Route path="/report/:analysisId/equipment/:equipmentId" element={<EquipmentResult />} />
+        <Route path="/report/:analysisId/equipment/:equipmentId/sensor/:index" element={<SensorJudge />} />
+        <Route path="/report/:analysisId/equipment/:equipmentId/done" element={<EquipmentDone />} />
         <Route path="/maintenance" element={<Maintenance />} />
       </Route>
     </Routes>
