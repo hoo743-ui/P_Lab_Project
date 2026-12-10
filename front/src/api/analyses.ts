@@ -25,3 +25,24 @@ export type AnalysisStatus = {
 export const startAnalysis = (uploadId: number) => api.post<{ analysis_id: number; status: string }>('/analyses', { upload_id: uploadId })
 
 export const getAnalysisStatus = (analysisId: number) => api.get<AnalysisStatus>(`/analyses/${analysisId}/status`)
+
+// GET /api/analyses/{id} 응답의 data. 백엔드 AnalysisDetailResponse 기준(snake_case).
+export type AnalysisDetail = {
+  analysis_id: number
+  data_date: string
+  status: AnalysisStatus['status']
+  submitted: boolean
+  equipments: {
+    equipment_id: number
+    equipment_code: string
+    equipment_name: string
+    status: EquipmentStatus['status']
+    risk_level: string | null
+    health_index: number | null
+    total_sensor_count: number
+    reviewed_sensor_count: number
+    reviewed: boolean // 센서를 모두 확인(판정)했는지
+  }[]
+}
+
+export const getAnalysisDetail = (analysisId: number) => api.get<AnalysisDetail>(`/analyses/${analysisId}`)
