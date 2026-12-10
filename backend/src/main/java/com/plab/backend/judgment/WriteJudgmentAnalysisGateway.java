@@ -1,7 +1,7 @@
 package com.plab.backend.judgment;
 
 import com.plab.backend.analysis.AnalysisJudgmentService;
-import com.plab.backend.global.exception.BusinessException;
+import com.plab.backend.analysis.AnalysisQueryService;
 import com.plab.backend.upload.AnalysisSession;
 import com.plab.backend.upload.AnalysisSessionLockService;
 import java.time.LocalDateTime;
@@ -22,6 +22,7 @@ public class WriteJudgmentAnalysisGateway implements JudgmentAnalysisGateway {
 
     private final AnalysisSessionLockService sessions;
     private final AnalysisJudgmentService analysis;
+    private final AnalysisQueryService queries;
 
     @Override
     public Optional<AnalysisState> findForUpdate(long analysisId, long equipmentId, String sensorKey) {
@@ -67,7 +68,15 @@ public class WriteJudgmentAnalysisGateway implements JudgmentAnalysisGateway {
 
     @Override
     public Optional<JudgmentReport> findJudgmentReport(long analysisId) {
-        throw new BusinessException(JudgmentErrorCode.ANALYSIS_UNAVAILABLE);
+        var report = queries.findJudgmentReport(analysisId);
+        var sensors = report.equipments().stream()
+                .flatMap(equipment -> equipment.sensors().stream().map(sensor -> new ReportSensor(
+                        sensor.sensorResultId(), equipment.equipmentId(), equipment.equipmentCode(),
+                        sensor.sensorKey(), parseAiStatus(sensor.aiStatus()), sensor.aiFailureReason(),
+                        sensor.reviewed(), false, sensor.aiExplanation(),
+                        ExplanationStatus.valueOf(sensor.explanationStatus()))))
+                .toList();
+        return Optional.of(new JudgmentReport(report.reportAvailable(), report.submitted(), sensors));
     }
 
     private static AiStatus parseAiStatus(String status) {

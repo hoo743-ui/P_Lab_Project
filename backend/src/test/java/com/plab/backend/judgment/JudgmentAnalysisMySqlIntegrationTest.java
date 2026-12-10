@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.plab.backend.global.exception.BusinessException;
+import com.plab.backend.global.exception.CommonErrorCode;
 import com.plab.backend.judgment.dto.SensorReviewResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,6 +46,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
     @Autowired private JudgmentService judgments;
+    @Autowired private JudgmentAnalysisGateway gateway;
     @Autowired private SensorReviewService reviews;
     @Autowired private JudgmentSubmissionService submissions;
     @Autowired private PlatformTransactionManager transactions;
@@ -132,6 +135,49 @@ class JudgmentAnalysisMySqlIntegrationTest {
                 .hasMessage("Unsupported stored AI sensor status");
         assertThat(jdbc.queryForObject("select count(*) from judgments where sensor_result_id=?",
                 Long.class, fixture.id())).isZero();
+    }
+
+    @Test
+    void mapsStoredReportAndKeepsHttpUnavailableWithoutInspectionLookup() throws Exception {
+        var fixture = fixture();
+        jdbc.update("update sensor_results set ai_explanation='Stored explanation', explanation_status='SUCCESS' "
+                + "where sensor_result_id=?", fixture.id());
+        jdbc.update("update sensor_results set ai_failure_reason='insufficient_data', explanation_status='FAILED' "
+                + "where sensor_result_id=?", fixture.id() + 1);
+
+        var transaction = new TransactionTemplate(transactions);
+        transaction.setReadOnly(true);
+        var report = transaction.execute(status -> gateway.findJudgmentReport(fixture.id()).orElseThrow());
+        assertThat(report.reportOpen()).isTrue();
+        assertThat(report.submitted()).isFalse();
+        assertThat(report.sensors()).hasSize(7).allSatisfy(sensor -> {
+            assertThat(sensor.equipmentId()).isEqualTo(fixture.id());
+            assertThat(sensor.equipmentCode()).isEqualTo("TEST-" + fixture.id());
+            assertThat(sensor.excluded()).isFalse();
+        });
+        assertThat(report.sensors()).contains(
+                new JudgmentAnalysisGateway.ReportSensor(fixture.id(), fixture.id(), "TEST-" + fixture.id(),
+                        "Target", JudgmentAnalysisGateway.AiStatus.NORMAL, null, false, false,
+                        "Stored explanation", JudgmentAnalysisGateway.ExplanationStatus.SUCCESS),
+                new JudgmentAnalysisGateway.ReportSensor(fixture.id() + 1, fixture.id(), "TEST-" + fixture.id(),
+                        "Sensor1", JudgmentAnalysisGateway.AiStatus.UNANALYZED, "insufficient_data", true, false,
+                        null, JudgmentAnalysisGateway.ExplanationStatus.FAILED));
+        assertThat(report.sensors()).anyMatch(sensor ->
+                sensor.explanationStatus() == JudgmentAnalysisGateway.ExplanationStatus.PENDING);
+
+        assertThatThrownBy(() -> transaction.execute(status -> gateway.findJudgmentReport(Long.MAX_VALUE)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(CommonErrorCode.NOT_FOUND));
+        judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        reviewLast(fixture);
+        submissions.submit(fixture.id(), fixture.email());
+        var submitted = transaction.execute(status -> gateway.findJudgmentReport(fixture.id()).orElseThrow());
+        assertThat(submitted.submitted()).isTrue();
+        assertThat(submitted.sensors()).anyMatch(sensor -> sensor.sensor().equals("Target") && sensor.reviewed());
+
+        mvc.perform(get("/api/analyses/{analysis_id}/judgments", fixture.id()).with(user(fixture.email())))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error.code").value("judgment_analysis_unavailable"));
     }
 
     @ParameterizedTest
