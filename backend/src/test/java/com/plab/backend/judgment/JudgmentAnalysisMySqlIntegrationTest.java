@@ -15,6 +15,7 @@ import com.plab.backend.judgment.dto.SensorReviewResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -64,7 +65,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
     @Test
     void savesJudgmentReviewsLastSensorAndPreservesFirstSubmission() {
         var fixture = fixture();
-        var saved = judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        var saved = judgments.save(fixture.id(), fixture.id(), "TP2", Judgment.Decision.NORMAL, fixture.email());
         assertThat(saved.judgmentId()).isPositive();
         assertThat(checked(fixture.id())).isFalse();
 
@@ -91,7 +92,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
     void excludedEquipmentCannotBeJudgedOrReviewedAndDoesNotCount() throws Exception {
         var fixture = fixture();
         long excluded = fixture.id() + 20;
-        String path = "/api/analyses/%d/equipment/%d/sensors/Target".formatted(fixture.id(), excluded);
+        String path = "/api/analyses/%d/equipment/%d/sensors/TP2".formatted(fixture.id(), excluded);
         mvc.perform(put(path + "/judgment").with(user(fixture.email())).with(csrf())
                         .contentType("application/json").content("{\"judgment\":\"NORMAL\"}"))
                 .andExpect(status().isNotFound())
@@ -103,7 +104,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from judgments where sensor_result_id=?",
                 Long.class, excluded)).isZero();
 
-        judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        judgments.save(fixture.id(), fixture.id(), "TP2", Judgment.Decision.NORMAL, fixture.email());
         var reviewed = reviewLast(fixture);
         assertThat(reviewed.totalSensorCount()).isEqualTo(7);
         assertThat(reviewed.canSubmit()).isTrue();
@@ -113,11 +114,11 @@ class JudgmentAnalysisMySqlIntegrationTest {
     void handlesAnomalyAndLegacyUppercaseStatuses() {
         var fixture = fixture();
         jdbc.update("update sensor_results set ai_status='anomaly' where sensor_result_id=?", fixture.id());
-        var saved = judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        var saved = judgments.save(fixture.id(), fixture.id(), "TP2", Judgment.Decision.NORMAL, fixture.email());
         assertThat(saved.aiStatus()).isEqualTo(JudgmentAnalysisGateway.AiStatus.ANOMALY);
 
         jdbc.update("update sensor_results set ai_status='ANOMALY' where sensor_result_id=?", fixture.id());
-        var edited = judgments.save(fixture.id(), fixture.id(), "Target",
+        var edited = judgments.save(fixture.id(), fixture.id(), "TP2",
                 Judgment.Decision.ACTUAL_ANOMALY, fixture.email());
         assertThat(edited.judgmentId()).isEqualTo(saved.judgmentId());
         assertThat(edited.aiStatus()).isEqualTo(JudgmentAnalysisGateway.AiStatus.ANOMALY);
@@ -129,7 +130,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
         var fixture = fixture();
         jdbc.update("update sensor_results set ai_status='unexpected' where sensor_result_id=?", fixture.id());
 
-        assertThatThrownBy(() -> judgments.save(fixture.id(), fixture.id(), "Target",
+        assertThatThrownBy(() -> judgments.save(fixture.id(), fixture.id(), "TP2",
                 Judgment.Decision.NORMAL, fixture.email()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Unsupported stored AI sensor status");
@@ -138,7 +139,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
     }
 
     @Test
-    void mapsStoredReportAndKeepsHttpUnavailableWithoutInspectionLookup() throws Exception {
+    void mapsStoredReportInHttpResponse() throws Exception {
         var fixture = fixture();
         jdbc.update("update sensor_results set ai_explanation='Stored explanation', explanation_status='SUCCESS' "
                 + "where sensor_result_id=?", fixture.id());
@@ -157,10 +158,10 @@ class JudgmentAnalysisMySqlIntegrationTest {
         });
         assertThat(report.sensors()).contains(
                 new JudgmentAnalysisGateway.ReportSensor(fixture.id(), fixture.id(), "TEST-" + fixture.id(),
-                        "Target", JudgmentAnalysisGateway.AiStatus.NORMAL, null, false, false,
+                        "TP2", JudgmentAnalysisGateway.AiStatus.NORMAL, null, false, false,
                         "Stored explanation", JudgmentAnalysisGateway.ExplanationStatus.SUCCESS),
                 new JudgmentAnalysisGateway.ReportSensor(fixture.id() + 1, fixture.id(), "TEST-" + fixture.id(),
-                        "Sensor1", JudgmentAnalysisGateway.AiStatus.UNANALYZED, "insufficient_data", true, false,
+                        "TP3", JudgmentAnalysisGateway.AiStatus.UNANALYZED, "insufficient_data", true, false,
                         null, JudgmentAnalysisGateway.ExplanationStatus.FAILED));
         assertThat(report.sensors()).anyMatch(sensor ->
                 sensor.explanationStatus() == JudgmentAnalysisGateway.ExplanationStatus.PENDING);
@@ -168,25 +169,82 @@ class JudgmentAnalysisMySqlIntegrationTest {
         assertThatThrownBy(() -> transaction.execute(status -> gateway.findJudgmentReport(Long.MAX_VALUE)))
                 .isInstanceOfSatisfying(BusinessException.class,
                         error -> assertThat(error.getErrorCode()).isEqualTo(CommonErrorCode.NOT_FOUND));
-        judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        judgments.save(fixture.id(), fixture.id(), "TP2", Judgment.Decision.NORMAL, fixture.email());
         reviewLast(fixture);
         submissions.submit(fixture.id(), fixture.email());
         var submitted = transaction.execute(status -> gateway.findJudgmentReport(fixture.id()).orElseThrow());
         assertThat(submitted.submitted()).isTrue();
-        assertThat(submitted.sensors()).anyMatch(sensor -> sensor.sensor().equals("Target") && sensor.reviewed());
+        assertThat(submitted.sensors()).anyMatch(sensor -> sensor.sensor().equals("TP2") && sensor.reviewed());
 
         mvc.perform(get("/api/analyses/{analysis_id}/judgments", fixture.id()).with(user(fixture.email())))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.error.code").value("judgment_analysis_unavailable"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.submission_status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.data.total_sensor_count").value(7))
+                .andExpect(jsonPath("$.data.items[0].ai_explanation").value("Stored explanation"))
+                .andExpect(jsonPath("$.data.items[0].explanation_status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.items[1].unanalyzed_reason").value("insufficient_data"))
+                .andExpect(jsonPath("$.data.items[1].explanation_status").value("FAILED"));
+        mvc.perform(get("/api/analyses/{analysis_id}/judgments", Long.MAX_VALUE).with(user(fixture.email())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("not_found"))
+                .andExpect(jsonPath("$.error.fields").doesNotExist());
+    }
+
+    @Test
+    void reportsActualInspectionFlagsForAdminAndFieldUser() throws Exception {
+        var fixture = fixture();
+        long id = fixture.id();
+        long otherEquipment = id + 30;
+        jdbc.update("update users set role='ADMIN' where user_id=?", id + 1);
+        insertResult(id, otherEquipment, "COMPLETED");
+        insertSensor(otherEquipment, otherEquipment, "TP2", "anomaly", false);
+        jdbc.update("update sensor_results set ai_status='normal' where sensor_result_id=?", id + 1);
+
+        var assigned = judgments.save(id, id, "TP2", Judgment.Decision.NORMAL, fixture.email());
+        judgments.save(id, id, "TP3", Judgment.Decision.NORMAL, fixture.email());
+        judgments.save(id, otherEquipment, "TP2", Judgment.Decision.ACTUAL_ANOMALY, fixture.email());
+        reviewLast(fixture);
+        reviews.review(id, id, "TP3", fixture.email());
+        reviews.review(id, otherEquipment, "TP2", fixture.email());
+        submissions.submit(id, fixture.email());
+        jdbc.update("""
+                insert into inspection_requests(request_id,session_id,admin_id,status,requested_at,closes_at)
+                values(?,?,?,'COMPLETED',UTC_TIMESTAMP(),UTC_TIMESTAMP()+INTERVAL 1 HOUR)
+                """, id, id, id + 1);
+        jdbc.update("""
+                insert into inspection_request_equipments(request_equipment_id,request_id,session_id,equipment_id)
+                values(?,?,?,?)
+                """, id, id, id, id);
+        jdbc.update("""
+                insert into inspection_items(item_id,request_id,request_equipment_id,judgment_id)
+                values(?,?,?,?)
+                """, id, id, id, assigned.judgmentId());
+
+        String route = "/api/analyses/{analysis_id}/judgments";
+        mvc.perform(get(route, id).with(user(fixture.otherEmail()).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].sensor").value("TP2"))
+                .andExpect(jsonPath("$.data.items[0].inspection_requested").value(true))
+                .andExpect(jsonPath("$.data.items[0].can_request_inspection").value(false))
+                .andExpect(jsonPath("$.data.items[1].sensor").value("TP3"))
+                .andExpect(jsonPath("$.data.items[1].inspection_requested").value(false))
+                .andExpect(jsonPath("$.data.items[1].can_request_inspection").value(false))
+                .andExpect(jsonPath("$.data.items[7].equipment_id").value(otherEquipment))
+                .andExpect(jsonPath("$.data.items[7].inspection_requested").value(false))
+                .andExpect(jsonPath("$.data.items[7].can_request_inspection").value(true));
+        mvc.perform(get(route, id).with(user(fixture.email()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[7].inspection_requested").value(false))
+                .andExpect(jsonPath("$.data.items[7].can_request_inspection").value(false));
     }
 
     @ParameterizedTest
     @EnumSource(Sequence.class)
     void concurrentRequestsWaitForSameSessionAndSeeCommittedState(Sequence order) throws Exception {
         var fixture = fixture();
-        var saved = judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.NORMAL, fixture.email());
+        var saved = judgments.save(fixture.id(), fixture.id(), "TP2", Judgment.Decision.NORMAL, fixture.email());
         if (order == Sequence.EDIT_THEN_REVIEW) {
-            reviews.review(fixture.id(), fixture.id(), "Target", fixture.email());
+            reviews.review(fixture.id(), fixture.id(), "TP2", fixture.email());
             jdbc.update("update sensor_results set reviewed=false, reviewed_by=null, reviewed_at=null where sensor_result_id=?",
                     fixture.id() + 1);
         }
@@ -200,7 +258,7 @@ class JudgmentAnalysisMySqlIntegrationTest {
             case SUBMIT_THEN_EDIT, SUBMIT_THEN_REVIEW -> () -> submissions.submit(fixture.id(), fixture.email());
         };
         Callable<?> second = switch (order) {
-            case EDIT_THEN_REVIEW -> () -> reviews.review(fixture.id(), fixture.id(), "Sensor1", fixture.email());
+            case EDIT_THEN_REVIEW -> () -> reviews.review(fixture.id(), fixture.id(), "TP3", fixture.email());
             case REVIEW_THEN_EDIT, SUBMIT_THEN_EDIT -> () -> edit(fixture);
             case REVIEW_THEN_SUBMIT -> () -> submissions.submit(fixture.id(), fixture.otherEmail());
             case SUBMIT_THEN_REVIEW -> () -> reviewLast(fixture);
@@ -289,11 +347,12 @@ class JudgmentAnalysisMySqlIntegrationTest {
                 id, id, LocalDate.of(2000, 1, 1).plusDays(id));
         insertResult(id, id, "COMPLETED");
         insertResult(id, id + 20, "EXCLUDED");
-        insertSensor(id, id, "Target", "normal", false);
-        for (int index = 1; index <= 6; index++) {
-            insertSensor(id, id + index, "Sensor" + index, "unanalyzed", true);
+        insertSensor(id, id, "TP2", "normal", false);
+        var otherSensors = List.of("TP3", "H1", "DV_pressure", "Reservoirs", "Oil_temperature", "Motor_current");
+        for (int index = 1; index <= otherSensors.size(); index++) {
+            insertSensor(id, id + index, otherSensors.get(index - 1), "unanalyzed", true);
         }
-        insertSensor(id + 20, id + 20, "Target", "normal", false);
+        insertSensor(id + 20, id + 20, "TP2", "normal", false);
         return new Fixture(id, email, otherEmail);
     }
 
@@ -326,11 +385,11 @@ class JudgmentAnalysisMySqlIntegrationTest {
     }
 
     private SensorReviewResponse reviewLast(Fixture fixture) {
-        return reviews.review(fixture.id(), fixture.id(), "Target", fixture.email());
+        return reviews.review(fixture.id(), fixture.id(), "TP2", fixture.email());
     }
 
     private Object edit(Fixture fixture) {
-        return judgments.save(fixture.id(), fixture.id(), "Target", Judgment.Decision.ACTUAL_ANOMALY, fixture.email());
+        return judgments.save(fixture.id(), fixture.id(), "TP2", Judgment.Decision.ACTUAL_ANOMALY, fixture.email());
     }
 
     private boolean checked(long id) {
