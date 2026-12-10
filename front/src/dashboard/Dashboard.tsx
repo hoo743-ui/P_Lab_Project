@@ -11,7 +11,7 @@ import emptyLine from './assets/sensor-empty.svg'
 import './dashboard.css'
 
 const EQUIPMENTS = ['1호기', '2호기', '3호기']
-const SENSORS = [
+export const SENSORS = [
   { name: 'TP2 압축기 압력', code: 'TP2', unit: 'bar' },
   { name: 'TP3 공압 패널 압력', code: 'TP3', unit: 'bar' },
   { name: 'H1 필터 배출 압력', code: 'H1', unit: 'bar' },
@@ -24,13 +24,14 @@ const HOURS = ['00:00', '06:00', '12:00', '18:00', '24:00']
 
 const DAYS = '일월화수목금토'
 // 서버가 준 data.date(YYYY-MM-DD)로 헤더 날짜와 "어제" 기록 날짜를 만든다. new Date(문자열)은 UTC로 읽혀 하루 밀릴 수 있어 직접 쪼갠다.
-function dates(date: string) {
+export function dates(date: string) {
   const [y, m, d] = date.split('-').map(Number)
   const day = new Date(y, m - 1, d)
   const prev = new Date(y, m - 1, d - 1)
   return {
     date: `${y}년 ${m}월 ${d}일 ${DAYS[day.getDay()]}요일`,
     record: `${prev.getMonth() + 1}/${prev.getDate()}`,
+    ymd: `${prev.getFullYear()}${String(prev.getMonth() + 1).padStart(2, '0')}${String(prev.getDate()).padStart(2, '0')}`, // 파일 이름 날짜 비교용(어제)
   }
 }
 
@@ -60,14 +61,14 @@ export default function Dashboard() {
                 <h3>어제 운행 기록 분석하기</h3>
                 <p>1호기·2호기·3호기 CSV 3개를 올립니다.</p>
               </div>
-              <Button disabled={!data.can_upload}>분석하기</Button>
+              <Button disabled={!data.can_upload} onClick={() => navigate('/analyze')}>분석하기</Button>
             </div>
             <div className="todo-item">
               <div>
                 <h3>정비 기록 관리</h3>
                 <p>관리자 정비 요청과 확정된 정비 이력</p>
               </div>
-              <Button variant="outline">정비 기록 열기</Button>
+              <Button variant="outline" onClick={() => navigate('/maintenance')}>정비 기록 열기</Button>
             </div>
           </div>
         </Card>
@@ -77,7 +78,7 @@ export default function Dashboard() {
             <span className="home-chip">오늘 할 일</span>
             <h2>어제({record}) 운행 기록 파일을 올려 주세요</h2>
             <p>1호기·2호기·3호기 각각의 하루치 CSV 1개씩, 총 3개입니다. 10초 간격 8,640행, 설비마다 센서 7개 컬럼. 하루에 한 번 올릴 수 있습니다.</p>
-            <Button variant="outline" disabled={!data.can_upload}>분석하기</Button>
+            <Button variant="outline" disabled={!data.can_upload} onClick={() => navigate('/analyze')}>분석하기</Button>
           </section>
 
           <Card className="stat">
@@ -86,7 +87,7 @@ export default function Dashboard() {
             <div className="bars"><i /><i /><i /></div>
             <div className="counts">{/* TODO: 정탐·오경보·탐지 놓침은 현장 대시보드 API에 없다(통계 API는 관리자 전용). 값이 정해지면 연결 */}
             <span>정탐 0</span><span>오경보 0</span><span>탐지 놓침 0</span></div>
-            <p>설비 3대의 센서 7개씩을 모두 판정하면 AI 경보와 비교해 설비 결과가 나옵니다.</p>
+            <p>설비 3대의 센서 7개씩을 모두 판정하면<br />AI 경보와 비교해 설비 결과가 나옵니다.</p>
           </Card>
 
           <Card className="stat">
