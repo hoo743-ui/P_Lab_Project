@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { ApiError } from '../api/client'
 import { getAnalysisStatus, startAnalysis, type AnalysisStatus } from '../api/analyses'
 import Button from '../components/Button'
 import Card from '../components/Card'
@@ -10,7 +11,7 @@ const CHIP = { QUEUED: '대기 중', PROCESSING: '분석 중', COMPLETED: '분�
 
 // 분석 대기 화면(Figma 04). 진행률·남은 시간은 보여주지 않고, 설비별 상태만 3초마다 갱신한다.
 // 분석 시작(POST)은 부모가 이미 불렀고, 여기서는 analysisId로 상태만 조회한다. 실패하면 같은 업로드로 다시 분석(POST)할 수 있다.
-export default function AnalysisWait({ uploadId, analysisId, onBack }: { uploadId: number; analysisId: number; onBack: () => void }) {
+export default function AnalysisWait({ analysisId, onBack }: { analysisId: number; onBack: () => void }) {
   const navigate = useNavigate()
   const [st, setSt] = useState<AnalysisStatus | null>(null)
   const [err, setErr] = useState('') // 조회·재시도 요청이 실패했을 때 문구
@@ -30,9 +31,11 @@ export default function AnalysisWait({ uploadId, analysisId, onBack }: { uploadI
         if (stop) return
         setSt(s)
         setErr('')
+        if (s.status === 'UPLOADING') return onBack() // 아직 시작 전인 세션이면 업로드 화면으로
         if (s.status === 'FAILED' || s.status === 'JUDGING' || s.status === 'SUBMITTED') return
       } catch (e) {
         if (stop) return
+        if (e instanceof ApiError && e.status === 404) return onBack() // 없는 분석 주소
         setErr(e instanceof Error ? e.message : '상태를 불러오지 못했습니다') // 일시 오류일 수 있어 계속 시도한다
       }
       timer = setTimeout(poll, POLL_MS)
@@ -44,7 +47,7 @@ export default function AnalysisWait({ uploadId, analysisId, onBack }: { uploadI
   const retry = async () => {
     setRetrying(true)
     try {
-      const r = await startAnalysis(uploadId)
+      const r = await startAnalysis(id)
       setSt(null)
       setId(r.analysis_id)
       setErr('')
