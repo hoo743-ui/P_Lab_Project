@@ -12,6 +12,9 @@ public interface InspectionItemRepository extends JpaRepository<InspectionItem, 
 
     List<InspectionItem> findByRequestIdInOrderByIdAsc(Collection<Long> requestIds);
 
+    @Query("select item.requestId from InspectionItem item where item.id = :itemId")
+    Optional<Long> findRequestIdById(@Param("itemId") Long itemId);
+
     Optional<InspectionItem> findByIdAndRequestId(Long id, Long requestId);
 
     long countByRequestId(Long requestId);
