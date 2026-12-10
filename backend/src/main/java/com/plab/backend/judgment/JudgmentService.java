@@ -10,7 +10,10 @@ import com.plab.backend.user.UserService;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -72,6 +75,19 @@ public class JudgmentService {
                 saved.getJudgment(), compare(sensor.aiStatus(), decision), !resetReview && sensor.reviewed(),
                 new SaveJudgmentResponse.Judge(actor.id(), actor.name(), actor.role().name()),
                 saved.getJudgedAt().toInstant(ZoneOffset.UTC));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, JudgmentSummary> findSummariesByIds(Collection<Long> judgmentIds) {
+        if (judgmentIds.isEmpty()) {
+            return Map.of();
+        }
+        return judgmentRepository.findAllById(judgmentIds).stream()
+                .collect(Collectors.toUnmodifiableMap(Judgment::getId,
+                        judgment -> new JudgmentSummary(judgment.getSensorResultId(), judgment.getJudgment())));
+    }
+
+    public record JudgmentSummary(Long sensorResultId, Judgment.Decision decision) {
     }
 
     static Result compare(AiStatus aiStatus, Judgment.Decision decision) {

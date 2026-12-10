@@ -71,6 +71,20 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHORIZED));
     }
 
+    /** Returns the names of existing users keyed by ID. */
+    @Transactional(readOnly = true)
+    public Map<Long, UserName> findNamesByIds(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return userRepository.findAllById(userIds).stream()
+                .map(user -> new UserName(user.getId(), user.getName()))
+                .collect(Collectors.toUnmodifiableMap(UserName::id, Function.identity()));
+    }
+
+    public record UserName(Long id, String name) {
+    }
+
     @Transactional(readOnly = true)
     public Map<Long, UserProfile> findProfilesByIds(Collection<Long> userIds) {
         if (userIds.isEmpty()) {
