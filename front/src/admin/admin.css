@@ -1,5 +1,6 @@
 /* 값은 Figma "13 관리자 홈 (분석 전 · 1호기 선택)"(302:8519)에서 가져왔다. 나머지 스타일은 dashboard.css를 같이 쓴다. */
 .admin .todo-row { grid-template-columns: 1fr; }
+.admin .todo-row.two { grid-template-columns: 1fr 1fr; }
 
 .sel { display: flex; flex-direction: column; gap: 20px; padding: 20px 0 24px; overflow: hidden; border: 2px solid #5270b8; border-radius: 28px; background: #edf2fc; }
 .sel-bar { display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #fff; }
@@ -14,3 +15,64 @@
 .kpi { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 24px; background: #fff; }
 .kpi span { font-size: 13.76px; line-height: 22.016px; color: var(--sub); }
 .kpi b { font-weight: 500; font-size: 41.6px; line-height: 41.6px; letter-spacing: -1.664px; }
+
+/* 값은 Figma 15 관리자 설비 3대 결과 확인(344:224)에서 가져왔다. */
+.arows { display: flex; flex-direction: column; gap: 12px; }
+.home .arow { display: grid; grid-template-columns: 90px 112px 1fr 120px auto; text-align: left; align-items: center; gap: 24px; padding: 20px 28px; border: 2px solid #e08094; }
+.home .arow h3 { margin: 0; font-size: 15px; line-height: 24px; }
+.home .arow p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.abadge { padding: 5px 12px; border-radius: 999px; background: #f6dde2; color: #b21a38; font-weight: 700; font-size: 13px; text-align: center; white-space: nowrap; }
+.abadge.sent { background: #ededf2; color: #666678; }
+.abadge.sent.on { background: #e3e8f3; color: #3e5893; }
+.home .arow.done { border-color: #e1e3e9; }
+.home .arow.done .abadge:first-of-type { background: #e3e8f3; color: #3e5893; }
+
+/* 값은 Figma 17 관리자 센서 상세 모달(302:12217)에서 가져왔다. */
+.modal-dim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 40px 20px; overflow: auto; background: rgba(48, 48, 58, .55); }
+.modal { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 860px; padding: 24px; border-radius: 24px; background: #fff; box-shadow: 0 20px 40px rgba(48, 48, 58, .35); }
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.modal-head h2 { margin: 0; font-size: 20px; line-height: 28px; letter-spacing: -.4px; }
+.modal-head p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.modal-body { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #e1e3e9; }
+.modal-body h3 { margin: 0; font-size: 16px; line-height: 24px; }
+.modal-body h3 span { font-weight: 400; font-size: 13.12px; color: var(--sub); }
+
+/* 값은 Figma 16 관리자 판정 결과(302:10393)에서 가져왔다. */
+.atable td { vertical-align: middle; }
+.atable td small { display: block; font-size: 13.44px; }
+.atable .alarm { min-width: 300px; }
+.atable .alarm > b { display: block; font-weight: 600; font-size: 13.76px; line-height: 22px; color: #b10c2a; }
+.abar { position: relative; height: 8px; margin: 6px 0; border-radius: 4px; background: #f4f5f8; }
+.abar i { position: absolute; top: 0; height: 8px; min-width: 3px; border-radius: 3px; background: #b10c2a; }
+.atable .alarm p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 0; font-size: 13.44px; line-height: 21.504px; }
+.atable .alarm p small { margin-left: auto; font-size: 12.48px; color: var(--sub); }
+.atable .more { padding: 2px 0; border: 0; background: none; font: 400 12.8px/20.48px 'Noto Sans KR', sans-serif; color: #3e5893; cursor: pointer; }
+.rchip.warn { background: #fcedc7; color: #9e6105; }
+.aline { margin: 0; font-size: 13.44px; line-height: 21.504px; }
+
+/* 값은 Figma 18 센서 점검 지시 팝업(302:14145), 19 지시 보내기 확인(367:40)에서 가져왔다. */
+.modal.pop { max-width: 460px; padding: 32px; gap: 12px; }
+.modal.pop h2, .modal.ask h2 { margin: 0; font-size: 20px; line-height: 26px; letter-spacing: -.4px; }
+.modal.pop > p, .modal.ask > p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.modal.ask > p.err { color: #b10c2a; }
+.pick-group { padding-top: 8px; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.picks { margin: 0; padding: 0; list-style: none; }
+.picks li { border-bottom: 1px solid #e1e3e9; }
+.picks li:last-child { border: 0; }
+.picks label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
+.picks input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--ink); }
+.picks input:disabled { cursor: not-allowed; }
+.eqtag { flex: none; margin-top: 2px; padding: 0 8px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 11.2px; line-height: 18px; white-space: nowrap; }
+.pname { font-size: 13.44px; line-height: 21.504px; }
+.pname b { font-weight: 600; font-size: 14px; }
+.pname small { font-size: 12.48px; color: var(--sub); }
+.pname .rchip { margin-left: 6px; }
+.memo { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.memo span { font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.memo input { padding: 10px 16px; border: 1px solid #e1e3e9; border-radius: 999px; font: 400 14.08px/22.528px 'Noto Sans KR', sans-serif; color: var(--ink); }
+.pop-btns { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+.pop-btns.left { justify-content: flex-start; }
+.modal-dim.over { z-index: 60; align-items: center; background: rgba(48, 48, 58, .35); }
+.modal.ask { max-width: 480px; padding: 32px; gap: 12px; }
+.jfab { position: sticky; bottom: 24px; align-self: flex-end; padding: 18px 28px; box-shadow: 0 14px 17px rgba(48, 48, 58, .55); }
+.jfab:disabled { box-shadow: none; }

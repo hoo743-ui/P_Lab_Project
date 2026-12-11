@@ -5,6 +5,8 @@ import Landing from './landing/Landing'
 import Login from './login/Login'
 import Dashboard from './dashboard/Dashboard'
 import AdminHome from './admin/AdminHome'
+import EquipmentReview from './admin/EquipmentReview'
+import AdminEquipmentResult from './admin/AdminEquipmentResult'
 import Analyze from './analyze/Analyze'
 import Maintenance from './maintenance/Maintenance'
 import Report from './report/Report'
@@ -38,6 +40,8 @@ export default function App() {
         <Route path="/report/:analysisId/equipment/:equipmentId" element={<EquipmentResult />} />
         <Route path="/report/:analysisId/equipment/:equipmentId/sensor/:index" element={<SensorJudge />} />
         <Route path="/report/:analysisId/equipment/:equipmentId/done" element={<EquipmentDone />} />
+        <Route path="/admin/review/:analysisId" element={<EquipmentReview />} />
+        <Route path="/admin/review/:analysisId/equipment/:equipmentId" element={<AdminEquipmentResult />} />
         <Route path="/maintenance" element={<Maintenance />} />
       </Route>
     </Routes>

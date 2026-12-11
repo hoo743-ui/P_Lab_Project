@@ -4,17 +4,15 @@ import { classify, RESULT_LABEL, type Decision, type JudgmentItem } from '../api
 import Button from '../components/Button'
 import Card from '../components/Card'
 import { useAuthUser } from '../components/RequireAuth'
-import { SensorChart } from './Charts'
-import { causesOf, clock, loadStaged, mean, saveStaged, sensorLabel, useEquipmentData, useJudgments, type EquipmentData, type Staged } from './data'
+import SensorDetail from './SensorDetail'
+import { causesOf, loadStaged, saveStaged, sensorLabel, useEquipmentData, useJudgments, type EquipmentData, type Staged } from './data'
 import ReportShell from './ReportShell'
-
-const fmt = (v: number | null, unit: string) => (v == null ? '-' : `${v.toFixed(2)} ${unit}`)
 
 type BodyProps = { data: EquipmentData; item: JudgmentItem; items: JudgmentItem[]; index: number; staged: Staged; pick: (d: Decision) => void; base: string }
 
 function Body({ data, item, items, index, staged, pick, base }: BodyProps) {
   const navigate = useNavigate()
-  const { detail, spans, raw, pts } = data
+  const { detail, spans } = data
   const sensor = item.sensor
   const label = sensorLabel(sensor)
   const causes = causesOf(spans, sensor)
@@ -23,7 +21,6 @@ function Body({ data, item, items, index, staged, pick, base }: BodyProps) {
   const decision = staged[sensor]?.decision ?? item.judgment
   const judged = items.filter((i) => staged[i.sensor] || i.judgment).length
   const sd = detail.sensor_results.find((s) => s.sensor_name === sensor)
-  const series = raw[sensor]
   const result = decision ? classify(item.ai_status, decision) : null
   const cause = item.ai_status === 'ANOMALY'
   const here = (i: number) => `${base}/sensor/${i}`
@@ -51,37 +48,7 @@ function Body({ data, item, items, index, staged, pick, base }: BodyProps) {
 
       <Card className="jrecord">
         <h2>{detail.data_date.slice(5).replace('-', '/')} 기록 <span>00:00~24:00, 10초 기록의 3분 평균</span></h2>
-        <div className="jpills">
-          {spans.map((s) => {
-            const c = causes.find((x) => x.span.n === s.n)
-            return (
-              <button key={s.n} type="button" className={s.n === sel ? 'on' : ''} onClick={() => setSel(s.n)}>
-                {c && <i>{c.rank}</i>}구간 {s.n} {clock(s.interval.start_time)}~{clock(s.interval.end_time)}
-              </button>
-            )
-          })}
-        </div>
-        <SensorChart pts={pts[sensor] ?? []} spans={spans} selected={sel} unit={label.unit} />
-        <div className="legend"><span><i style={{ background: '#526fae' }} />측정값 ({label.unit})</span><span><i style={{ background: '#b10c2a', opacity: 0.25 }} />고른 구간</span><span><i style={{ background: '#acb2c3', opacity: 0.5 }} />다른 이상 구간</span></div>
-
-        {series && (
-          <table className="jtable">
-            <thead><tr><th>이상 구간</th><th>AI 원인 순위 · 기여도</th><th>구간 평균</th></tr></thead>
-            <tbody>
-              {spans.map((s) => {
-                const c = causes.find((x) => x.span.n === s.n)
-                return (
-                  <tr key={s.n} className={c ? 'hit' : ''}>
-                    <td>구간 {s.n} <span>{clock(s.interval.start_time)}~{clock(s.interval.end_time)}</span></td>
-                    <td>{c ? <><i className="rank">{c.rank}</i>{Math.round(c.share)}%</> : <span>원인 순위 밖</span>}</td>
-                    <td>{fmt(mean(series, { from: s.from, to: s.to }), label.unit)}</td>
-                  </tr>
-                )
-              })}
-              <tr><td><span>평소 (이상 구간 제외)</span></td><td /><td>{fmt(mean(series, 'outside', spans), label.unit)}</td></tr>
-            </tbody>
-          </table>
-        )}
+        <SensorDetail data={data} sensor={sensor} sel={sel} onSel={setSel} />
 
         <span className="note">AI 설명</span>
         {sd?.explanation_status === 'SUCCESS' && sd.ai_explanation ? <p className="lead">{sd.ai_explanation}</p>
