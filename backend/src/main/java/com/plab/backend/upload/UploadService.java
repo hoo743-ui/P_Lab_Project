@@ -198,6 +198,7 @@ public class UploadService {
         uploadedFile.applyValidation(validation);
 
         fileRepository.saveAndFlush(uploadedFile);
+        /*
         if (validation.valid()) {
             measurementWriter.save(
                 uploadedFile.getId(),
@@ -205,6 +206,7 @@ public class UploadService {
                 content
             );
         }
+         */
 
         return UploadResponse.from(
             session,
