@@ -25,6 +25,9 @@ export type JudgmentItem = {
   reviewed: boolean
   judged_by: { id: number; name: string; role: string } | null
   judged_at: string | null // Instant(Z). 실제 시각이라 브라우저 시간대로 보여 준다
+  judgment_id: number | null // 판정을 저장하면 생긴다. 점검 지시는 이 ID로 보낸다
+  inspection_requested: boolean // 이미 점검 지시를 보낸 센서(설비 단위로 1회만 지시)
+  can_request_inspection: boolean
 }
 export type JudgmentList = {
   analysis_id: number
