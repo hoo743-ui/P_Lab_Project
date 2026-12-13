@@ -1,0 +1,9 @@
+/* 값은 Figma "26 관리자 정비 기록 (확정 대기)"(302:19703)에서 가져왔다. */
+.maintenance .back { align-self: flex-start; margin-top: 16px; padding: 10px 18px; font-size: 13.44px; line-height: 21.504px; }
+.maintenance .sec { display: flex; flex-direction: column; gap: 12px; }
+.maintenance .sec h2 { display: flex; align-items: baseline; justify-content: space-between; font-size: 17.28px; line-height: 21.6px; letter-spacing: -.3456px; }
+/* 목록 영역은 기본 높이(요청 360 : 이력 240)를 두고, 항목이 더 많아지면 스크롤 없이 늘어난다. */
+.maintenance .scroll { display: flex; flex-direction: column; gap: 10px; }
+.maintenance .scroll.requests { min-height: 360px; }
+.maintenance .scroll.history { min-height: 240px; }
+.maintenance .empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 36px 24px; text-align: center; font-weight: 700; font-size: 15px; color: #737380; }

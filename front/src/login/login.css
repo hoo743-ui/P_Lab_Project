@@ -1,0 +1,16 @@
+/* 값은 Figma 수정(12/06) "01 로그인"(302:57)에서 가져왔다. 공용 색 변수는 components.css 에 있다. */
+.login-page { min-height: 100vh; background: var(--page); font-family: 'Noto Sans KR', sans-serif; color: var(--ink); display: flex; flex-direction: column; }
+.login-head { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 20px 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; }
+.login-head .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18.4px; line-height: 29.44px; letter-spacing: -.368px; }
+.login-page main { flex: 1; display: grid; place-items: center; padding: 40px 20px; }
+.login-card.ui-card { width: 420px; max-width: 100%; padding: 32px; }
+.login-card form { display: flex; flex-direction: column; gap: 16px; }
+.login-card h1 { margin: 0; font-weight: 600; font-size: 27.2px; line-height: 34px; letter-spacing: -1.088px; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #f4f5f8; border-radius: 999px; }
+.roles button { padding: 9px; border: 0; border-radius: 999px; background: none; font: 400 15px/24px 'Noto Sans KR', sans-serif; color: var(--sub); cursor: pointer; }
+.roles button.on { background: var(--ink); color: #fff; font-weight: 600; }
+.login-card label { display: flex; flex-direction: column; gap: 6px; font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.login-card input { padding: 10px 14px; border: 1px solid #e1e3e9; border-radius: 12px; font: 400 14.72px/23.552px 'Noto Sans KR', sans-serif; color: var(--ink); }
+.login-card input::placeholder { color: var(--sub); }
+.login-card .submit { width: 100%; }
+.login-card p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }

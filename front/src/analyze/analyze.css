@@ -1,0 +1,60 @@
+/* 값은 Figma "03 분석하기 (파일 올리기 · 올린 파일 없음)"(302:490)와 폴더 아이콘 387:40/387:52에서 가져왔다. */
+.analyze .back { align-self: flex-start; margin-top: 16px; padding: 10px 18px; font-size: 13.44px; line-height: 21.504px; }
+.analyze .ui-title p { max-width: 516px; }
+.steps { align-self: flex-start; display: flex; gap: 4px; margin: 0; padding: 5px; list-style: none; border-radius: 999px; background: #fff; }
+.steps li { padding: 6px 16px; border-radius: 999px; font-size: 14.08px; line-height: 22.528px; color: var(--sub); }
+.steps li.first { color: #3e5893; }
+.steps li.on { background: var(--ink); color: #fff; font-weight: 600; }
+
+.drops { display: flex; gap: 16px; }
+.drop { flex: 1; min-width: 0; box-sizing: border-box; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: #fff; border: 1px dashed #acb2c3; border-radius: 24px; }
+.drop h3 { margin: 0; max-width: 100%; overflow-wrap: anywhere; font-weight: 700; font-size: 15px; line-height: 24px; }
+.drop p span { white-space: nowrap; }
+.drop p { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+
+.folder { position: relative; width: 72px; height: 58px; }
+.folder i { position: absolute; left: 0; display: block; }
+.folder .tab { top: 0; width: 30px; height: 16px; border-radius: 6px; background: #9e9e9e; }
+.folder .rear { top: 6px; width: 72px; height: 48px; border-radius: 7px; background: #9e9e9e; }
+.folder .paper { display: none; top: 12px; left: 6px; width: 60px; height: 30px; border-radius: 3px; background: #fff; }
+.folder .front { top: 14px; width: 72px; height: 42px; border-radius: 7px; background: #d1d1d1; }
+.folder.filled .paper { display: block; }
+.folder.filled .front { top: 20px; height: 36px; }
+
+.uploaded .empty { padding: 36px 0; text-align: center; font-weight: 700; font-size: 15px; color: #737380; }
+.uploaded .cols { display: flex; flex-direction: column; gap: 6px; }
+.uploaded .cols b { font-size: 13.44px; line-height: 21.504px; }
+.uploaded .cols div { display: flex; flex-wrap: wrap; gap: 6px; }
+.uploaded .cols span { padding: 3px 12px; border-radius: 999px; background: #e3e8f3; color: #3e5893; font-weight: 700; font-size: 12.8px; line-height: 20.48px; }
+.uploaded .cols small { margin-left: 4px; font-weight: 400; font-size: 10.667px; opacity: .75; }
+.uploaded .hint { margin: 0; font-weight: 600; font-size: 13.44px; line-height: 21.504px; color: #737380; }
+.drop p.ok, .uploaded .hint.ok { font-weight: 700; font-size: 13px; color: #3e5893; }
+.analyze .err { color: #cc2626; }
+.drop p.err { font-weight: 700; font-size: 13px; }
+.uploaded h2 span.err { opacity: .9; }
+.uploaded .hint.ok { font-size: 13.44px; font-weight: 600; }
+.ftable { padding: 8px 12px; }
+.frow { display: grid; grid-template-columns: 333px 125px 148px 100px 207px 1fr; align-items: center; min-height: 60px; font-size: 14.4px; line-height: 23.04px; }
+.frow > * { padding: 0 12px; }
+.frow.head { min-height: 45px; border-bottom: 1px solid #e1e3e9; font-size: 12.8px; font-weight: 500; color: var(--sub); }
+.frow b { font-weight: 600; color: #3e5893; }
+.frow b.err { color: #cc2626; }
+.frow.bad .name { color: #cc2626; }
+.frow .wait { color: #737380; }
+.frow > :nth-child(2) { text-align: right; }
+.frow .remove { padding: 6px 14px; font-size: 13.44px; line-height: 21.504px; }
+
+/* 분석 대기(Figma 04 · 390:40, 390:478). 진행 바·남은 시간은 쓰지 않는다. */
+.waits { display: flex; gap: 16px; }
+.wait-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.wait-head { display: flex; align-items: center; justify-content: space-between; }
+.wait-head h3 { margin: 0; font-size: 18px; line-height: 28px; }
+.wait-card .chip { min-width: 96px; box-sizing: border-box; text-align: center; padding: 0 24px; border-radius: 16px; border: 1px solid #acb2c3; background: #fff; font-weight: 700; font-size: 12.8px; line-height: 20.48px; color: var(--ink); }
+.wait-card .chip.completed { background: var(--ink); border-color: var(--ink); color: #fff; }
+.wait-card .chip.failed { border-color: #cc2626; color: #cc2626; }
+.wait-card p { margin: 0; font-weight: 700; font-size: 13.44px; line-height: 21.504px; }
+.wait-status { display: flex; flex-direction: column; gap: 10px; }
+.wait-status h2 small { font-weight: 500; font-size: 12.8px; color: var(--sub); }
+.wait-status p { margin: 0; font-weight: 600; font-size: 13.44px; line-height: 21.504px; }
+.wait-status p.note { color: #737380; }
+.wait-actions { display: flex; gap: 12px; }
