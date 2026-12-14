@@ -9,6 +9,7 @@ import Card from '../components/Card'
 import { dates, SENSORS } from '../dashboard/Dashboard'
 import { todayIso } from '../api/dashboard'
 import { useAdminDashboard } from './useAdminDashboard'
+import { confirmedOf } from './confirmed'
 import { getAnalysisDetail, type AnalysisDetail } from '../api/analyses'
 import { aiOf, classify, RESULT_LABEL, type Result } from '../api/judgments'
 import { Sparkline } from '../report/Charts'
@@ -52,6 +53,9 @@ export default function AdminHome() {
   const bad = items.filter((i) => i.judgment === 'ACTUAL_ANOMALY').length
   const worst = [...eqs].sort((a, b) => (b.alarm_hours ?? 0) - (a.alarm_hours ?? 0))[0] // 하루 상태는 경보 시간이 가장 긴 설비 기준
   const review = `/admin/review/${data.analysis?.analysis_id}`
+  // 3대 모두 점검 지시를 보냈거나 지시 없이 확인을 마쳤으면(0개 선택 포함) 할 일에서 뺀다
+  const done = real && eqs.every((e) => confirmedOf(aid ?? 0).includes(e.equipment_id) || items.some((i) => i.equipment_id === e.equipment_id && i.inspection_requested))
+  const todo = analyzed && !done
   const result = (id: number) => classify(aiOf(eqs.find((e) => e.equipment_id === id)?.ai_status), human(id) ? 'ACTUAL_ANOMALY' : 'NORMAL')
   const chip = (res: Result) => <span className={`rchip ${res === 'TRUE_POSITIVE' || res === 'FALSE_NEGATIVE' ? 'red' : 'blue'}`}><i />{RESULT_LABEL[res]}</span>
 
@@ -62,9 +66,9 @@ export default function AdminHome() {
         <PageTitle title="관리자 현황" description="현장 사용자가 분석과 판정을 마치면 결과가 이곳으로 옵니다." />
 
         <Card className="todo">
-          <h2>할 일{analyzed && <span>지금 할 일 1개</span>}</h2>
-          <div className={`todo-row${analyzed ? ' two' : ''}`}>
-            {analyzed && <div className="todo-item alert">
+          <h2>할 일{todo && <span>지금 할 일 1개</span>}</h2>
+          <div className={`todo-row${todo ? ' two' : ''}`}>
+            {todo && <div className="todo-item alert">
               <div>
                 <h3>센서 점검 지시 보내기</h3>
                 <p>현장 판정 {eqs.length || 3}대 완료{real && `(설비별 ${eqs[0]?.reviewed_sensor_count}/${eqs[0]?.total_sensor_count})`}{real && `, 이상으로 판정한 센서 ${bad}개`}. 판정을 검토하고 정비할 센서를 고르세요.</p>

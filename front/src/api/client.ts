@@ -86,8 +86,8 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, `http_${res.status}`, `요청에 실패했습니다 (${res.status})`)
 }
 
-async function request<T>(method: Method, path: string, body?: unknown, query?: Query, retried = false): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+async function request<T>(method: Method, path: string, body?: unknown, query?: Query, retried = false, extra?: Record<string, string>): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...extra }
   let payload: BodyInit | undefined
 
   if (body instanceof FormData) {
@@ -118,7 +118,7 @@ async function request<T>(method: Method, path: string, body?: unknown, query?: 
   const err = await toApiError(res)
   if (err.status === 403 && err.code === 'csrf_invalid' && !retried) {
     await refreshCsrf()
-    return request<T>(method, path, body, query, true)
+    return request<T>(method, path, body, query, true, extra)
   }
   if (err.status === 401 && onUnauthorized) {
     onUnauthorized()
@@ -128,10 +128,11 @@ async function request<T>(method: Method, path: string, body?: unknown, query?: 
 
 export const api = {
   get: <T>(path: string, query?: Query) => request<T>('GET', path, undefined, query),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  // headers: 정비 기록 수정·확정·삭제처럼 If-Match가 필요한 요청에 쓴다.
+  post: <T>(path: string, body?: unknown, headers?: Record<string, string>) => request<T>('POST', path, body, undefined, false, headers),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
-  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  patch: <T>(path: string, body?: unknown, headers?: Record<string, string>) => request<T>('PATCH', path, body, undefined, false, headers),
+  delete: <T>(path: string, headers?: Record<string, string>) => request<T>('DELETE', path, undefined, undefined, false, headers),
   /** 파일 업로드 (multipart/form-data). 필드 이름은 백엔드 API에 맞춘다. 기본값 'file' */
   upload: <T>(path: string, file: File, field = 'file', extra?: Record<string, string>) => {
     const form = new FormData()
