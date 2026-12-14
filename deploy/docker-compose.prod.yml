@@ -3,6 +3,7 @@
 #   edge : nginx ↔ backend, backend → RDS·S3 등 외부   (외부 통신 가능)
 #   ai   : backend ↔ ai                                 (internal, 외부 통신 불가)
 #   data : backend ↔ redis                              (internal, 외부 통신 불가)
+#   ai-worker는 edge만 쓴다 (RDS·학과 서버 LLM으로 나감)
 services:
   nginx:
     image: ghcr.io/hoo743-ui/p_lab_project-front:${IMAGE_TAG:-latest}
@@ -47,6 +48,30 @@ services:
     volumes:
       - ${AI_BUNDLE_DIR:-./bundles}:/bundles:ro
     networks: [ai]
+    restart: unless-stopped
+
+  # AI 설명 워커 (ai/briefing). deploy/.env 에 COMPOSE_PROFILES=briefing 이 있을 때만 뜬다.
+  # RDS·학과 서버 LLM으로 나가야 해서 edge 네트워크를 쓴다. 코드는 이 레포의 ai/briefing을 읽기 전용으로 마운트한다.
+  ai-worker:
+    image: python:3.12-slim
+    profiles: [briefing]
+    working_dir: /app
+    command: sh -c "pip install -q --root-user-action=ignore pymysql && python -u service/worker.py"
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-3306}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      LLM_URL: ${LLM_URL}
+      LLM_TOKEN: ${LLM_TOKEN}
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-5}
+      BRIEF_LOG: /logs/briefing_log.jsonl
+      TZ: UTC
+    volumes:
+      - ../ai/briefing:/app:ro
+      - ${BRIEF_LOG_DIR:-../../briefing-logs}:/logs
+    networks: [edge]
     restart: unless-stopped
 
   redis:

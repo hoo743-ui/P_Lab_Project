@@ -1,0 +1,7 @@
+# 학과 서버에서 생기는 산출물 (레포에 올리지 않음)
+adapters/
+pred_*.json
+*.jsonl
+*.log
+eval_report*
+ft_*

@@ -1,9 +1,69 @@
-/* 값은 Figma "26 관리자 정비 기록 (확정 대기)"(302:19703)에서 가져왔다. */
+/* 값은 Figma "23 센서별 정비 기록 작성"(302:17772), "26 관리자 정비 기록"(302:19703), "28 관리자 정비 이력"(302:19919)에서 가져왔다. */
 .maintenance .back { align-self: flex-start; margin-top: 16px; padding: 10px 18px; font-size: 13.44px; line-height: 21.504px; }
+.maintenance .m-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .maintenance .sec { display: flex; flex-direction: column; gap: 12px; }
 .maintenance .sec h2 { display: flex; align-items: baseline; justify-content: space-between; font-size: 17.28px; line-height: 21.6px; letter-spacing: -.3456px; }
-/* 목록 영역은 기본 높이(요청 360 : 이력 240)를 두고, 항목이 더 많아지면 스크롤 없이 늘어난다. */
+.maintenance .sec h2 span { font-weight: 400; font-size: 13.12px; color: var(--sub); letter-spacing: 0; }
+.maintenance .note { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
 .maintenance .scroll { display: flex; flex-direction: column; gap: 10px; }
-.maintenance .scroll.requests { min-height: 360px; }
-.maintenance .scroll.history { min-height: 240px; }
-.maintenance .empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 36px 24px; text-align: center; font-weight: 700; font-size: 15px; color: #737380; }
+.maintenance .empty { display: flex; align-items: center; justify-content: center; padding: 36px 24px; text-align: center; font-weight: 700; font-size: 15px; color: #737380; }
+.maintenance .m-err { margin: 0; font-size: 13.44px; line-height: 21.504px; color: #b10c2a; }
+
+.maintenance .group { display: flex; flex-direction: column; gap: 10px; }
+.maintenance .group-title { display: flex; align-items: baseline; gap: 8px; margin: 6px 4px 0; font-size: 15px; line-height: 24px; }
+.maintenance .group-title span { font-weight: 400; font-size: 13.12px; color: var(--sub); }
+.maintenance .req { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px; border-radius: 24px; }
+.maintenance .req-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.maintenance .req-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.maintenance .req-title h3 { margin: 0; font-size: 16px; line-height: 20px; }
+.maintenance .req-title small { font-weight: 700; font-size: 13.44px; line-height: 16.8px; color: var(--sub); }
+.maintenance .eq { padding: 3px 10px; border-radius: 999px; background: #2e3040; color: #fff; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.maintenance .m-chip { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 28px; padding: 0 11px; border-radius: 999px; font-weight: 700; font-size: 12.48px; line-height: 15.6px; color: var(--sub); background: #eceae9; }
+.maintenance .m-chip.before { background: #f4f5f8; }
+.maintenance .m-chip i { width: 6px; height: 6px; border-radius: 3px; background: var(--sub); }
+.maintenance .req-acts { display: flex; align-items: center; gap: 6px; }
+.maintenance .req-acts .ui-btn, .maintenance .acts .ui-btn { padding: 6px 14px; font-size: 13.44px; line-height: 21.504px; }
+.maintenance .req-meta { margin: 0; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.maintenance .req-warn { margin: 0; font-size: 13.76px; line-height: 22.016px; color: #b10c2a; }
+.maintenance .danger-text { color: #b10c2a; }
+.maintenance .req-dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 18px; margin: 0; padding: 12px 16px; border-radius: 12px; background: #f4f5f8; }
+.maintenance .req-dl dt { font-size: 12.16px; line-height: 19.456px; color: var(--sub); }
+.maintenance .req-dl dd { margin: 0; padding-top: 2px; font-size: 14.4px; line-height: 23.04px; }
+
+.maintenance .write { display: grid; grid-template-columns: 160px 1fr 1.4fr auto; gap: 10px; align-items: end; padding: 16px; border-radius: 16px; background: #f4f5f8; }
+.maintenance .write label, .maintenance .field { display: flex; flex-direction: column; gap: 6px; }
+.maintenance .write label span, .maintenance .field span { font-size: 12.8px; line-height: 20.48px; color: var(--sub); }
+.maintenance .write input, .maintenance .field input { box-sizing: border-box; width: 100%; padding: 10px 14px; border: 1px solid #e1e3e9; border-radius: 12px; background: #fff; font: 400 14.72px/1.4 'Noto Sans KR', sans-serif; color: var(--ink); }
+.maintenance .write-btns { display: flex; gap: 10px; }
+.maintenance .write .m-err { grid-column: 1 / -1; }
+
+.maintenance .table-card { padding: 8px 12px; border-radius: 24px; overflow-x: auto; }
+.maintenance table { width: 100%; border-collapse: collapse; }
+.maintenance th { padding: 12px; text-align: left; font-weight: 500; font-size: 12.8px; line-height: 20.48px; color: var(--sub); border-bottom: 1px solid #e1e3e9; }
+.maintenance td { padding: 12px; font-size: 14.4px; line-height: 23.04px; border-bottom: 1px solid #e1e3e9; }
+.maintenance td b { display: block; }
+.maintenance td span { display: block; font-size: 13.44px; line-height: 21.504px; color: var(--sub); }
+.maintenance td.acts { display: flex; justify-content: flex-end; gap: 6px; border-bottom: 0; }
+.maintenance tr:has(td.acts) { box-shadow: inset 0 -1px 0 #e1e3e9; }
+.maintenance tr.fresh td { background: #e8f0ff; }
+
+.maintenance .toast { position: fixed; top: 80px; left: 50%; z-index: 40; transform: translateX(-50%); padding: 12px 24px; border-radius: 999px; background: #2e3040; color: #fff; font-weight: 700; font-size: 13.44px; box-shadow: 0 8px 20px rgba(48, 48, 58, .3); }
+
+.maintenance .check-card { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border-radius: 24px; }
+.maintenance .check-head { display: flex; align-items: baseline; justify-content: space-between; }
+.maintenance .check-head h2 { margin: 0; font-size: 15px; }
+.maintenance .check-head span { font-size: 13.12px; color: var(--sub); }
+.maintenance .check-memo { margin: 0; padding: 10px 16px; border-radius: 12px; background: #f4f5f8; font-size: 13.44px; color: var(--sub); }
+.maintenance .check-list { margin: 0; padding: 0; list-style: none; }
+.maintenance .check-list li { border-bottom: 1px solid #e1e3e9; }
+.maintenance .check-list li:last-child { border-bottom: 0; }
+.maintenance .check-list label { display: flex; align-items: center; gap: 10px; padding: 12px 0; font-size: 14.4px; }
+.maintenance .check-list small { color: var(--sub); }
+.maintenance .check-list input { width: 18px; height: 18px; }
+.maintenance .check-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 14px 24px; border-radius: 999px; background: #fff; box-shadow: 0 8px 20px rgba(48, 48, 58, .25); font-size: 13.44px; }
+
+/* 수정·삭제 팝업(Figma 30, 31) */
+.maintenance .modal.pop.edit { max-width: 440px; }
+.maintenance .modal .small { font-size: 12.8px; }
+.maintenance .modal .ui-btn.danger { background: #b10c2a; border-color: #b10c2a; color: #fff; }
+.maintenance .modal .err { margin: 0; font-size: 13.44px; color: #b10c2a; }
