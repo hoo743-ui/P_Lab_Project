@@ -25,10 +25,33 @@
 | A3 | `sensor_thresholds.py` | 원본 CSV(val 04-01~04-10), 번들 | `sensor_thresholds.json` + `.tar.gz` 다시 묶기 | 로컬 PC |
 | A4 | `daily_eval.py` | 원본 CSV, 번들 | `daily.csv` (+ 고장일 이상 센서) | 로컬 PC |
 | A5 | `check_bounds.py` | A4의 `daily.csv` | 등급 경계 검증표 | 로컬 PC |
+| A6 | `baseline_compare.py` | `processed_a7/` 또는 원본 CSV | 베이스라인 비교표, `baseline_daily.csv` | GPU 서버 (CPU만 사용) |
 
 센서별 판정: 센서 오차도 1시간 중앙값으로 평활하고, 설비 경보 중에 센서 임계값(val 상위 0.1%)을 넘은 시간이 하루 30분 이상이면 그 센서를 ANOMALY로 둔다. 번들에 `sensor_thresholds.json`이 없으면 응답의 `sensors`는 null이다.
 
 전처리 결과 파일: `X.npy`, `label.npy`, `timestamp.npy`, `starts_{train,val,test}.npy`, `y_test.npy`, `meta.json`.
+
+## 베이스라인 비교 (2026-12-15, 학과 서버 `processed_a7/`)
+
+LSTM-AE와 같은 판정 규칙(같은 분할, train 통계 z-score, 60초 간격 구간 분리, 1시간 이동 중앙값, 센서 고정 제외, 같은 임계값 식, 등급 30분·3시간)으로 세 방법을 돌렸다. 다른 점은 윈도우(60행) 대신 행 단위로 점수를 매긴다는 것 하나다.
+DV_pressure 규칙은 점수가 0 이상이어야 임계값 식이 성립하므로 train 최솟값만큼 이동했다.
+
+최종 평가 구간(05-25~09-01):
+
+| 방법 | 고장일 탐지 | 정상일 주의 | 정상일 위험 | 행 단위 정밀도 / 재현율 | 행 단위 오경보율 |
+|---|---|---|---|---|---|
+| LSTM-AE (`lstm-ae-20261207-043739`) | 4/5 | 5/88 | 0 | 0.885 / 0.923 | 0.38% (윈도우) |
+| DV_pressure 단순 규칙 | 4/5 | 3/89 | 0 | 0.944 / 0.919 | 0.18% |
+| PCA (k=4, 분산 90%) | 5/5 | 4/89 | 0 | 0.892 / 0.964 | 0.38% |
+| Isolation Forest | 5/5 | 6/89 | 0 | 0.847 / 0.991 | 0.59% |
+
+- 네 방법 모두 고장 1(04-18, 조정 구간)과 고장 2·3을 위험으로 판정했고, 정상일을 위험으로 판정한 경우는 없다.
+- 차이는 07-15 하루다. PCA와 Isolation Forest는 잡았고 LSTM-AE와 DV_pressure 규칙은 놓쳤다 (15개 센서 LSTM-AE는 잡았다).
+- 고장일이 5일뿐이라 하루 차이는 유의한 차이가 아니다. **이 데이터에서 LSTM-AE가 단순한 방법보다 낫다는 근거는 없다.** 성능은 모델보다 판정 규칙(평활·임계값·경보 시간)이 크게 좌우했다.
+- 정상일 수가 88일(LSTM-AE)과 89일(베이스라인)로 다르다. 윈도우를 만들 수 없는 날 하나로 보이나 확인하지 않았다.
+- 다른 데이터(MetroPT-2 등)로 다시 비교하기 전에는 모델을 바꾸지 않는다.
+
+실행: `CUDA_VISIBLE_DEVICES="" python training/baseline_compare.py <processed_a7 폴더 또는 원본 CSV>` (scikit-learn 필요. 서비스 이미지에는 넣지 않으며 학과 서버 공용 환경의 1.3.2를 썼다).
 
 ## 고정한 설정
 
