@@ -9,6 +9,7 @@ import EquipmentReview from './admin/EquipmentReview'
 import AdminEquipmentResult from './admin/AdminEquipmentResult'
 import Analyze from './analyze/Analyze'
 import Maintenance from './maintenance/Maintenance'
+import InspectionCheck from './maintenance/InspectionCheck'
 import Report from './report/Report'
 import EquipmentResult from './report/EquipmentResult'
 import SensorJudge from './report/SensorJudge'
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="/admin/review/:analysisId" element={<EquipmentReview />} />
         <Route path="/admin/review/:analysisId/equipment/:equipmentId" element={<AdminEquipmentResult />} />
         <Route path="/maintenance" element={<Maintenance />} />
+        <Route path="/maintenance/inspection/:requestId" element={<InspectionCheck />} />
       </Route>
     </Routes>
   )
