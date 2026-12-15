@@ -1,4 +1,5 @@
 package com.plab.backend.dashboard.dto;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -8,7 +9,7 @@ public final class DashboardResponses {
     private DashboardResponses() {}
 
     public record Session(Long analysisId, String status, boolean submitted,
-                          LocalDateTime submittedAt) {}
+                          @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'") LocalDateTime submittedAt) {}
     public record InspectionCounts(long pendingCheck, long inProgress, long completed) {}
     public record MaintenanceCounts(long submitted, long confirmed) {}
     public record EquipmentResult(long equipmentId, String equipmentCode, String equipmentName,

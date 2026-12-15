@@ -1,4 +1,5 @@
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 package com.plab.backend.analysis.dto;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -20,7 +21,7 @@ public record AnalysisDetailResponse(
 
     boolean submitted,
     Long submittedBy,
-    LocalDateTime submittedAt,
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'") LocalDateTime submittedAt,
 
     List<EquipmentResult> equipments
 
