@@ -22,7 +22,7 @@ export function useMaintenance() {
       const byItem = new Map(records.items.map((r) => [r.inspection_item_id, r]))
       const rows = details
         .flatMap((request) => request.items.map((item) => ({ request, item, record: byItem.get(item.item_id) })))
-        .filter((r) => r.record?.status !== 'CONFIRMED')
+        .filter((r) => r.record?.status !== 'CONFIRMED' && (!!r.record || !r.request.closes_at || new Date(r.request.closes_at) > new Date()))
         .sort((a, b) => a.item.equipment_name.localeCompare(b.item.equipment_name, 'ko', { numeric: true }) || ORDER[stateOf(a)] - ORDER[stateOf(b)] || a.item.item_id - b.item.item_id) // 1호기 → 2호기 → 3호기 순, 같은 설비 안에서는 확인 중 → 작성 대기 → 현장 확인 전
       const history = records.items.filter((r) => r.status === 'CONFIRMED').sort((a, b) => b.maintenance_date.localeCompare(a.maintenance_date) || b.record_id - a.record_id)
       setData({ rows, history })
