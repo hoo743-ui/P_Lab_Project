@@ -149,7 +149,7 @@ function RequestCard({ row, admin, writing, onWrite, onCancel, onCheck, onSubmit
   const { item, request, record } = row
   const state = stateOf(row)
   const label = sensorLabel(item.sensor)
-  const asked = `${item.equipment_name} · ${request.requested_by.name}, ${when(request.created_at)} 지시.${request.memo ? ` ${request.memo}` : ''}`
+  const asked = `${row.dataDate ? `${row.dataDate.slice(5).replace('-', '/')} 운행 · ` : ''}${item.equipment_name} · ${request.requested_by.name}, ${when(request.created_at)} 지시.${request.memo ? ` ${request.memo}` : ''}`
 
   return (
     <Card className="req">
