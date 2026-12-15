@@ -144,20 +144,20 @@ export default function AdminHome() {
               <SensorTable data={eqData} group={`${eq} · 아날로그 센서 ${eqData.detail.sensor_results.length}개`}>
                 {(sensor) => <Sparkline pts={eqData.pts[sensor] ?? []} spans={eqData.spans} cause={causesOf(eqData.spans, sensor).map((c) => c.span)} />}
               </SensorTable>
-            ) : <div className="table">
-              <div className="row head">
+            ) : <div className="stable">
+              <div className="st-row head">
                 <span>센서</span>
                 <span className="hours">{HOURS.map((h) => <span key={h}>{h}</span>)}</span>
                 <span className="state">상태</span>
               </div>
               <div className="group"><b>{eq} · 아날로그 센서 7개</b> 선 그래프, 빨간 선은 원인으로 꼽힌 구간</div>
               {SENSORS.map((s) => (
-                <div className="row" key={s.code}>
+                <div className="st-row" key={s.code}>
                   <div>
                     <b>{s.name}</b>
                     <small>{s.code} · {s.unit}</small>
                   </div>
-                  <img src={emptyLine} alt="" />
+                  <img src={emptyLine} alt="" className="spark" />
                   <span className="state">대기</span>
                 </div>
               ))}
