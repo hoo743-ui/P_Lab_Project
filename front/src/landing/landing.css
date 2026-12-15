@@ -27,6 +27,7 @@ body { margin: 0; }
 /* 이미지 자리 */
 .shot { position: relative; margin: 0; display: grid; place-items: center; background: var(--page); border: 1px solid var(--line);
   border-radius: 16px; box-shadow: 0 24px 48px -28px rgba(48,48,58,.18); overflow: hidden; color: #8a90a2; font-weight: 700; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
 .hero-shot { aspect-ratio: 662.23 / 453.16; }
 
 .statement { min-height: calc(100svh - 16px); max-width: 1180px; margin: 0 auto; padding: 64px 20px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
