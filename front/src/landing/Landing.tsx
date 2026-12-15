@@ -4,6 +4,11 @@ import { useInView } from "./useInView";
 import logo from "./assets/logo.svg";
 import check from "./assets/check-white.svg";
 import apuGraph from "./assets/apu-graph.svg";
+import shotReport from "./assets/shot-report.webp";
+import shotUpload from "./assets/shot-upload.webp";
+import shotResult from "./assets/shot-result.webp";
+import shotJudge from "./assets/shot-judge.webp";
+import shotRecord from "./assets/shot-record.webp";
 import "./landing.css";
 
 function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
@@ -65,21 +70,25 @@ const STEPS = [
   {
     title: "업로드합니다",
     desc: "압축기마다 하루치 CSV를 올립니다. 잘못된 파일은 그 파일만 빠집니다.",
+    img: shotUpload,
     shot: "파일 5개를 올리고 형식, 설비 연결, 센서 확인 결과를 보여 주는 분석하기 화면",
   },
   {
     title: "찾아냅니다",
     desc: "AI가 평소 범위를 벗어난 구간과 건강지수를 계산해 관리자에게 보냅니다.",
+    img: shotResult,
     shot: "2단계 화면",
   },
   {
     title: "판정합니다",
     desc: "현장에서 설비를 한 대씩 보며 실제 이상인지 정상인지 고릅니다.",
+    img: shotJudge,
     shot: "3단계 화면",
   },
   {
     title: "기록합니다",
     desc: "점검 지시를 받아 정비 내용을 쓰고, 관리자가 확정하면 이력으로 남습니다.",
+    img: shotRecord,
     shot: "4단계 화면",
   },
 ];
@@ -121,13 +130,8 @@ export default function Landing() {
               </div>
             </Reveal>
             <Reveal delay={150}>
-              {/* 이미지 자리: 분석을 마친 오늘의 아침 리포트 화면. 설비 5대 중 2대에서 이상 구간이 나왔다는 안내, 판정 진행률, 설비별 건강지수 */}
-              <figure
-                className="shot hero-shot"
-                role="img"
-                aria-label="아침 리포트 화면 이미지 자리"
-              >
-                <span>이미지 자리</span>
+              <figure className="shot hero-shot">
+                <img src={shotReport} alt="분석을 마친 대시보드의 센서 기록. 설비별 센서 7개의 하루 그래프와 이상 구간" />
               </figure>
             </Reveal>
           </div>
@@ -186,14 +190,8 @@ export default function Landing() {
                     />
                   ))}
                 </div>
-                {/* 이미지 자리: 단계별로 바뀌는 화면 캡처 */}
-                <figure
-                  key={active}
-                  className="shot step-shot"
-                  role="img"
-                  aria-label={`${STEPS[active].shot} 이미지 자리`}
-                >
-                  <span>이미지 자리</span>
+                <figure key={active} className="shot step-shot">
+                  <img src={STEPS[active].img} alt={STEPS[active].shot} />
                   <div className="fade" />
                 </figure>
               </div>
